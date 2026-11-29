@@ -104,8 +104,9 @@ def search_turkish_suppliers(
         limit: Maximum number of results to return (1-50).
     """
     return call_firmanex_mcp(
-        "firma_search_b2b_ai",
+        "firma_search",
         {
+            "mode": "ai",
             "query": query.strip() or None,
             "city": city.strip() or None,
             "sector": sector.strip() or None,
@@ -132,7 +133,7 @@ def match_suppliers_ai(
     if len(requirement.strip()) < 4:
         raise ValueError("Please provide a procurement requirement of at least 4 characters.")
     return call_firmanex_mcp(
-        "firma_match_ai",
+        "firma_match",
         {
             "requirement": requirement.strip(),
             "city": city.strip() or None,
@@ -179,8 +180,9 @@ def search_osb_companies(
         limit: Maximum results (1-50).
     """
     return call_firmanex_mcp(
-        "osb_search",
+        "firma_search",
         {
+            "mode": "osb",
             "osb": osb.strip() or None,
             "city": city.strip() or None,
             "sector": sector.strip() or None,
@@ -212,7 +214,10 @@ def inspect_company_verification(slug: str) -> str:
     clean = slug.strip()
     if not clean:
         raise ValueError("Company slug is required.")
-    return call_firmanex_mcp("firma_verify", {"slug": clean})
+    return call_firmanex_mcp(
+        "firma_get_profile",
+        {"slug": clean, "includeVerification": True},
+    )
 
 
 def get_market_statistics(
@@ -228,7 +233,7 @@ def get_market_statistics(
         include_osb: Include active Organized Industrial Zone breakdown.
     """
     return call_firmanex_mcp(
-        "market_statistics",
+        "firma_get_statistics",
         {
             "sector": sector.strip() or None,
             "city": city.strip() or None,
@@ -248,7 +253,7 @@ def search_categories(query: str, limit: int = 15) -> str:
     if not clean:
         raise ValueError("Category search query is required.")
     return call_firmanex_mcp(
-        "category_search",
+        "firma_list_categories",
         {
             "q": clean,
             "limit": max(1, min(int(limit), 50)),

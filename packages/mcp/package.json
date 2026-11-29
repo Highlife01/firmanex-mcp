@@ -1,6 +1,6 @@
 {
   "name": "firmanex-mcp",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "FirmaNex MCP Server — AI ajanlarıyla Türkiye B2B firma arama ve kullanıcı talebiyle firma ilanı yayınlama",
   "mcpName": "io.github.Highlife01/firmanex",
   "type": "module",

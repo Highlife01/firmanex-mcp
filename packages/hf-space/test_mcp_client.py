@@ -49,7 +49,7 @@ class HuggingFaceSpaceTests(unittest.TestCase):
                 200,
                 {
                     "jsonrpc": "2.0",
-                    "id": "hf-space-osb_search",
+                    "id": "hf-space-firma_search",
                     "result": {
                         "content": [
                             {
@@ -62,8 +62,8 @@ class HuggingFaceSpaceTests(unittest.TestCase):
             )
 
         out = mcp_client.call_firmanex_mcp(
-            "osb_search",
-            {"osb": "gebze-osb", "q": "", "verifiedOnly": True},
+            "firma_search",
+            {"mode": "osb", "osb": "gebze-osb", "q": "", "verifiedOnly": True},
             api_url="https://www.firmanex.com.tr",
             opener=fake_opener,
         )
@@ -73,7 +73,8 @@ class HuggingFaceSpaceTests(unittest.TestCase):
         self.assertEqual(captured["url"], "https://www.firmanex.com.tr/api/mcp")
         body = captured["body"]
         assert isinstance(body, dict)
-        self.assertEqual(body["params"]["name"], "osb_search")
+        self.assertEqual(body["params"]["name"], "firma_search")
+        self.assertEqual(body["params"]["arguments"]["mode"], "osb")
         self.assertNotIn("q", body["params"]["arguments"])
 
     def test_compare_and_match_input_validation(self) -> None:

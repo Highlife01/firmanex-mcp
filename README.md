@@ -57,7 +57,7 @@ gemini extensions install https://github.com/Highlife01/firmanex-mcp
 
 ## Repository Contents (MCP-Only)
 
-- `packages/mcp` — Stdio MCP server package (`firmanex-mcp@0.3.2`) + Official MCP Registry `server.json`
+- `packages/mcp` — Stdio MCP server package (`firmanex-mcp@0.3.3`) + Official MCP Registry `server.json`
 - `packages/docker-mcp/server.yaml` — Docker MCP Catalog remote Streamable HTTP manifest
 - `packages/hf-space` — Hugging Face Gradio MCP Space (`highlife01/firmanexmcp`)
 - `.cursor-plugin/` & `.cursor/mcp.json` — Cursor Marketplace plugin & MCP config
@@ -68,13 +68,13 @@ gemini extensions install https://github.com/Highlife01/firmanex-mcp
 
 ---
 
-## Tools (26 MCP Tools)
+## Tools (17 Unified `firma_*` MCP Tools)
 
-- **Search, Matching & OSB:** `firma_search_b2b_ai`, `firma_search`, `firma_match_ai`, `firma_compare`, `osb_search`, `market_statistics`
-- **Automated Registration & Duplicate Guard:** `firma_check_duplicate`, `firma_extract_from_url`, `firma_register`, `firma_bulk_register`, `firma_create_draft`
-- **Profile & Ownership Verification:** `firma_get_profile`, `firma_verify_ownership`, `firma_verify`, `firma_update_profile`, `firma_delete_company`
-- **Taxonomy & NACE Categories (TR/EN/AR):** `firma_list_categories`, `category_search`, `category_get_tree`, `category_suggest_for_company`, `company_get_categories`, `company_propose_categories`, `category_get_related_services`
-- **Approval-Gated B2B RFQ:** `firma_request_quote` (`userApproved: true`), `firma_request_batch_quote` (`userApproved: true`), `rfq_status`
+- **Search, Matching & Statistics:** `firma_search` (`mode`: `standard` | `ai` | `osb`), `firma_match`, `firma_compare`, `firma_get_statistics`
+- **Automated Registration & Duplicate Guard:** `firma_check_duplicate`, `firma_extract_from_url`, `firma_register` (single, `draftOnly`, or `companies`[1..10] bulk)
+- **Profile, Ownership & Verification:** `firma_list_owned`, `firma_get_profile` (`includeVerification`, `includeCategories`), `firma_verify_ownership`, `firma_update_profile`, `firma_delete_company`
+- **Taxonomy & NACE Categories (TR/EN/AR):** `firma_list_categories` (`q`, `tree`, `categorySlugOrId`, `companyIdOrSlug`), `firma_suggest_categories`, `firma_propose_categories`
+- **Approval-Gated B2B RFQ:** `firma_request_quote` (single `slug` or batch `slugs`[1..3], `userApproved: true`), `firma_get_quote_status`
 
 ## Resources (10 MCP Resources)
 

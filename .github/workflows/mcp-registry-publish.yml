@@ -25,9 +25,12 @@ jobs:
           mcp-publisher login github-oidc
           mcp-publisher publish
       - name: Sync Hugging Face Space (if HF_TOKEN secret is set)
-        if: ${{ secrets.HF_TOKEN != '' }}
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
+          if [ -z "${HF_TOKEN:-}" ]; then
+            echo "HF_TOKEN secret not configured; skipping Hugging Face Space sync."
+            exit 0
+          fi
           python3 -m pip install --quiet huggingface_hub
           python3 packages/hf-space/deploy_hf.py

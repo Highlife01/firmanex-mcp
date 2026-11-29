@@ -63,7 +63,7 @@ def build_demo() -> gr.TabbedInterface:
                     gr.Slider(minimum=1, maximum=50, value=10, step=1, label="Limit"),
                 ],
                 outputs=gr.Code(language="json", label="B2B Suppliers"),
-                description="Search published Turkish B2B manufacturers, exporters, and service providers (firma_search_b2b_ai).",
+                description="Search published Turkish B2B manufacturers, exporters, and service providers (firma_search mode=ai).",
             ),
             gr.Interface(
                 fn=search_companies_directory,
@@ -98,7 +98,7 @@ def build_demo() -> gr.TabbedInterface:
                     gr.Slider(minimum=1, maximum=30, value=8, step=1, label="Limit"),
                 ],
                 outputs=gr.Code(language="json", label="Organic AI Matches"),
-                description="Rank suppliers strictly by organic relevance without paid showcase weighting (firma_match_ai).",
+                description="Rank suppliers strictly by organic relevance without paid showcase weighting (firma_match).",
             ),
             gr.Interface(
                 fn=search_osb_companies,
@@ -111,7 +111,7 @@ def build_demo() -> gr.TabbedInterface:
                     gr.Slider(minimum=1, maximum=50, value=10, step=1, label="Limit"),
                 ],
                 outputs=gr.Code(language="json", label="OSB Companies"),
-                description="Discover factories inside Turkish Organized Industrial Zones (osb_search).",
+                description="Discover factories inside Turkish Organized Industrial Zones (firma_search mode=osb).",
             ),
             gr.Interface(
                 fn=compare_suppliers,
@@ -155,7 +155,7 @@ def build_demo() -> gr.TabbedInterface:
                 fn=inspect_company_verification,
                 inputs=[gr.Textbox(value="", label="Company Slug", placeholder="structiva")],
                 outputs=gr.Code(language="json", label="Verification Evidence"),
-                description="Audit domain verification status, DNS TXT host, and trust provenance (firma_verify).",
+                description="Audit domain verification status, DNS TXT host, and trust provenance (firma_get_profile includeVerification=true).",
             ),
             gr.Interface(
                 fn=get_market_statistics,
@@ -165,7 +165,7 @@ def build_demo() -> gr.TabbedInterface:
                     gr.Checkbox(value=True, label="Include OSB Zones"),
                 ],
                 outputs=gr.Code(language="json", label="Live Directory Statistics"),
-                description="Inspect real-time counts across 81 Turkish provinces, 40 sectors, and OSBs (market_statistics).",
+                description="Inspect real-time counts across 81 Turkish provinces, 40 sectors, and OSBs (firma_get_statistics).",
             ),
             gr.Interface(
                 fn=search_categories,
@@ -174,7 +174,7 @@ def build_demo() -> gr.TabbedInterface:
                     gr.Slider(minimum=1, maximum=50, value=15, step=1, label="Limit"),
                 ],
                 outputs=gr.Code(language="json", label="Categories"),
-                description="Search 40 NACE-aligned sectors and 594+ B2B subcategories (category_search).",
+                description="Search 40 NACE-aligned sectors and 594+ B2B subcategories (firma_list_categories q).",
             ),
             gr.Interface(
                 fn=list_company_categories,

@@ -16,7 +16,7 @@ async function callApi(path: string, init: RequestInit = {}) {
   if (authToken && !headers.has("authorization")) {
     headers.set("Authorization", `Bearer ${authToken}`);
   }
-  return requestApi(API_URL, path, { ...init, headers }, { userAgent: "firmanex-mcp/0.3.2" });
+  return requestApi(API_URL, path, { ...init, headers }, { userAgent: "firmanex-mcp/0.3.3" });
 }
 
 async function callRemoteMcpTool(name: string, args: Record<string, unknown>) {
@@ -44,11 +44,11 @@ async function callRemoteMcpTool(name: string, args: Record<string, unknown>) {
 const server = new McpServer(
   {
     name: "firmanex-mcp",
-    version: "0.3.2",
+    version: "0.3.3",
   },
   {
     instructions:
-      "FirmaNex Türkiye B2B firma rehberidir. Kullanıcı bir firmayı rehbere eklemenizi istediğinde firma_check_duplicate ve firma_extract_from_url ile önizleyip doğru verilerle firma_register aracını çağırın; firma_register varsayılan olarak doğrudan PUBLISHED yapar. Taslak isteniyorsa firma_create_draft veya draftOnly:true kullanın. Bilgi uydurmayın, kullanıcı talebi olmadan üçüncü taraf adına kayıt oluşturmayın ve kayıt sonucundaki profileUrl ile claimUrl adreslerini iletin. Firma aramak için firma_search / firma_search_b2b_ai, karşılaştırmak için firma_compare kullanın. Teklif gönderimi için kullanıcı onayı zorunludur.",
+      "FirmaNex Türkiye B2B firma rehberidir (17 birleşik firma_* aracı). Kullanıcı bir firmayı rehbere eklemenizi istediğinde: 1) firma_check_duplicate ile mükerrer kontrolü yapın; 2) firma_extract_from_url ile yalnızca salt-okunur önizleme alın; 3) Kullanıcı onayıyla firma_register aracını çağırın (tekil kayıt veya companies[] toplu kayıt; kurumsal web sitesi + ulaşılabilir telefon veya e-posta yoksa otomatik PENDING_VERIFICATION taslağı oluşturulur). Arama için firma_search (mode: standard | ai | osb), doğal dil ihtiyaç eşleştirmesi için firma_match, kategori sorguları için firma_list_categories, profil ve doğrulama kanıtı için firma_get_profile, oturum sahibinin firmaları için firma_list_owned, teklif göndermek için userApproved: true ile firma_request_quote kullanın.",
   },
 );
 
@@ -104,48 +104,44 @@ const DESTRUCTIVE_ANNOTATIONS = {
   openWorldHint: false,
 };
 
-server.tool(
-  "firma_search_b2b_ai",
-  "AI Ajanları için standart doğrulanmış B2B tedarikçi araması: Doğrulama kanıtları, ürün listeleri, ticari roller (Üretici, İhracatçı) ve doğrudan teklif (RFQ) bağlantılarıyla yapılandırılmış sonuç döndürür.",
-  {
-    query: z.string().optional().describe("Doğal dil arama sorgusu (örn: Mersin'de kırmızı mercimek ihracatçısı bul)"),
-    city: z.string().optional().describe("Şehir adı veya slug (örn: mersin, istanbul)"),
-    district: z.string().optional().describe("İlçe adı"),
-    sector: z.string().optional().describe("Sektör slug veya adı"),
-    product: z.string().optional().describe("Ürün adı (örn: kırmızı mercimek, CNC torna)"),
-    businessType: z.string().optional().describe("Faaliyet rolü (URETICI, IHRACATCI, ITHALATCI, HIZMET_SAGLAYICI)"),
-    verifiedOnly: z.boolean().optional().describe("Yalnızca resmi alan adı veya e-posta ile doğrulanmış tedarikçiler"),
-    limit: z.number().int().min(1).max(50).optional(),
-    lang: z.enum(["tr", "en", "ar"]).optional(),
-  },
-  READ_ONLY_ANNOTATIONS,
-  async (args) => {
-    const data = await callApi("/v1/ai/search", {
-      method: "POST",
-      body: JSON.stringify(args),
-    });
-    return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-  },
-);
-
-server.tool(
+server.registerTool(
   "firma_search",
-  "Türkiye genelindeki firmaları ürün/hizmet, şehir, ilçe, kategori, faaliyet türü ve dil (tr/en/ar) bazında arar.",
   {
-    q: z.string().optional().describe("Arama kelimesi (firma, ürün veya hizmet)"),
-    query: z.string().optional().describe("Arama kelimesi (q alanı ile eşdeğer)"),
-    product: z.string().optional().describe("Aranan spesifik ürün veya hizmet"),
-    certificate: z.string().optional().describe("Kalite sertifikası filtresi (örn. ISO 9001, CE, IATF 16949)"),
-    city: z.string().optional().describe("İl adı veya slug (örn. adana, istanbul)"),
-    district: z.string().optional().describe("İlçe adı"),
-    sector: z.string().optional().describe("Kategori/sektör slug veya adı"),
-    businessType: z.string().optional().describe("Faaliyet türü (örn. IHRACATCI, URETICI)"),
-    lang: z.enum(["tr", "en", "ar"]).optional(),
-    verifiedOnly: z.boolean().optional().describe("Yalnızca doğrulanmış firmalar"),
-    limit: z.number().int().min(1).max(50).optional(),
+    title: "Search Turkish Companies, AI Verified Suppliers & OSBs",
+    description:
+      "Türkiye genelindeki firmaları ürün/hizmet, şehir, ilçe, kategori, faaliyet türü ve sertifikaya göre arar. mode='ai' ile doğrulama kanıtlı B2B tedarikçi araması, mode='osb' veya osb parametresi ile Organize Sanayi Bölgeleri araması yapar.",
+    inputSchema: {
+      q: z.string().optional().describe("Arama kelimesi (firma, ürün veya hizmet)"),
+      query: z.string().optional().describe("Doğal dil arama sorgusu (q ile eşdeğer)"),
+      mode: z
+        .enum(["standard", "ai", "osb"])
+        .optional()
+        .describe("Arama modu: standard (genel dizin), ai (doğrulama kanıtlı B2B), osb (OSB sanayi firmaları)"),
+      osb: z.string().optional().describe("OSB adı veya slug (örn. gebze-osb, ostim)"),
+      product: z.string().optional().describe("Aranan spesifik ürün veya hizmet"),
+      certificate: z.string().optional().describe("Kalite sertifikası filtresi (örn. ISO 9001, CE)"),
+      city: z.string().optional().describe("İl adı veya slug (örn. adana, istanbul)"),
+      district: z.string().optional().describe("İlçe adı"),
+      sector: z.string().optional().describe("Kategori/sektör slug veya adı"),
+      businessType: z.string().optional().describe("Faaliyet türü (URETICI, IHRACATCI, ITHALATCI, HIZMET_SAGLAYICI)"),
+      lang: z.enum(["tr", "en", "ar"]).optional(),
+      verifiedOnly: z.boolean().optional().describe("Yalnızca doğrulanmış firmalar"),
+      limit: z.number().int().min(1).max(100).optional(),
+    },
+    annotations: READ_ONLY_ANNOTATIONS,
   },
-  READ_ONLY_ANNOTATIONS,
   async (args) => {
+    const mode = args.mode ?? (args.osb ? "osb" : "standard");
+    if (mode === "osb") {
+      return callRemoteMcpTool("firma_search", { ...args, mode: "osb" });
+    }
+    if (mode === "ai") {
+      const data = await callApi("/v1/ai/search", {
+        method: "POST",
+        body: JSON.stringify({ ...args, query: args.query ?? args.q }),
+      });
+      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+    }
     const qs = new URLSearchParams();
     const mergedQ = [args.q || args.query, args.product].filter(Boolean).join(" ").trim();
     if (mergedQ) qs.set("q", mergedQ);
@@ -162,16 +158,20 @@ server.tool(
   },
 );
 
-server.tool(
-  "firma_match_ai",
-  "Alıcının doğal dille yazdığı B2B ihtiyacını analiz ederek uygun kategorileri ve firmaları eşleştirme gerekçeleriyle döndürür.",
+server.registerTool(
+  "firma_match",
   {
-    requirement: z.string().min(4).describe("Doğal dilde ürün/hizmet ihtiyacı"),
-    city: z.string().optional(),
-    lang: z.enum(["tr", "en", "ar"]).optional(),
-    limit: z.number().int().min(1).max(30).optional(),
+    title: "Match Procurement Needs to B2B Suppliers",
+    description:
+      "Alıcının yapılandırılmamış doğal dille yazdığı B2B tedarik ihtiyacını analiz ederek uygun sektörleri ve eşleşen firmaları gerekçeleriyle döndürür.",
+    inputSchema: {
+      requirement: z.string().min(4).describe("Doğal dilde ürün/hizmet ihtiyacı"),
+      city: z.string().optional(),
+      lang: z.enum(["tr", "en", "ar"]).optional(),
+      limit: z.number().int().min(1).max(30).optional(),
+    },
+    annotations: READ_ONLY_ANNOTATIONS,
   },
-  READ_ONLY_ANNOTATIONS,
   async (args) => {
     const data = await callApi("/v1/ai/match", {
       method: "POST",
@@ -181,15 +181,19 @@ server.tool(
   },
 );
 
-server.tool(
+server.registerTool(
   "firma_compare",
-  "2 ila 5 firmayı yan yana karşılaştırır: Doğrulama kanıtları, ticari roller, profil bütünlüğü (%), iletişim varlığı ve ihtiyaç anahtar kelime uyumunu döndürür.",
   {
-    slugs: z.array(z.string().min(1)).min(2).max(5).describe("Karşılaştırılacak 2-5 firma slug listesi"),
-    requirement: z.string().optional().describe("Opsiyonel B2B ihtiyaç açıklaması"),
-    lang: z.enum(["tr", "en", "ar"]).optional(),
+    title: "Compare B2B Suppliers Side-by-Side",
+    description:
+      "2 ila 5 firmayı yan yana karşılaştırır: Doğrulama kanıtları, ticari roller, profil bütünlüğü (%), iletişim varlığı ve ihtiyaç uyumunu döndürür.",
+    inputSchema: {
+      slugs: z.array(z.string().min(1)).min(2).max(5).describe("Karşılaştırılacak 2-5 firma slug listesi"),
+      requirement: z.string().optional().describe("Opsiyonel B2B ihtiyaç açıklaması"),
+      lang: z.enum(["tr", "en", "ar"]).optional(),
+    },
+    annotations: READ_ONLY_ANNOTATIONS,
   },
-  READ_ONLY_ANNOTATIONS,
   async (args) => {
     const data = await callApi("/api/companies/compare", {
       method: "POST",
@@ -199,49 +203,65 @@ server.tool(
   },
 );
 
-server.tool(
-  "category_search",
-  "40 ana sektör ve 594+ alt kategori içinde çok dilli (TR/EN/AR) ve yazım hatası toleranslı kategori araması yapar.",
+server.registerTool(
+  "firma_list_categories",
   {
-    q: z.string().min(1),
-    lang: z.enum(["tr", "en", "ar"]).optional(),
-    limit: z.number().int().min(1).max(50).optional(),
+    title: "Browse, Search & Inspect NACE Categories",
+    description:
+      "40 ana sektör ve 594+ alt kategoriyi tek uçta sunar: listeleme, q ile çok dilli arama, tree=true ile 4 seviyeli ağaç, categorySlugOrId ile ilgili ürün/hizmet etiketleri, companyIdOrSlug ile firmanın atanmış kategorileri döner.",
+    inputSchema: {
+      q: z.string().optional().describe("Kategori arama sorgusu"),
+      tree: z.boolean().optional().describe("true ise tam 4 seviyeli kategori ağacını döndürür"),
+      categorySlugOrId: z.string().optional().describe("Kategori ürün/hizmet etiketlerini getir"),
+      companyIdOrSlug: z.string().optional().describe("Firmanın atanmış kategorilerini getir"),
+      lang: z.enum(["tr", "en", "ar"]).optional(),
+      depth: z.number().int().min(1).max(4).optional(),
+      parentId: z.string().optional(),
+      includeCounts: z.boolean().optional(),
+      limit: z.number().int().min(1).max(1000).optional(),
+    },
+    annotations: READ_ONLY_ANNOTATIONS,
   },
-  READ_ONLY_ANNOTATIONS,
-  async (args) => {
-    const qs = new URLSearchParams({ q: args.q });
-    if (args.lang) qs.set("lang", args.lang);
-    if (args.limit) qs.set("limit", String(args.limit));
-    const data = await callApi(`/v1/categories/search?${qs.toString()}`);
+  async (args) => callRemoteMcpTool("firma_list_categories", args),
+);
+
+server.registerTool(
+  "firma_get_profile",
+  {
+    title: "Get Full Company Profile & Verification Evidence",
+    description:
+      "Firma slug değerine göre detaylı kurumsal profili döndürür. includeVerification=true ile salt-okunur DNS TXT / .well-known güven kanıtlarını, includeCategories=true ile atanmış alt kategorileri ekler.",
+    inputSchema: {
+      slug: z.string().min(1),
+      includeVerification: z.boolean().optional(),
+      includeCategories: z.boolean().optional(),
+      lang: z.enum(["tr", "en", "ar"]).optional(),
+    },
+    annotations: READ_ONLY_ANNOTATIONS,
+  },
+  async ({ slug, includeVerification, includeCategories, lang }) => {
+    if (includeVerification || includeCategories) {
+      return callRemoteMcpTool("firma_get_profile", { slug, includeVerification, includeCategories, lang });
+    }
+    const data = await callApi(`/api/companies/${encodeURIComponent(slug)}`);
     return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
   },
 );
 
-server.tool(
-  "category_get_tree",
-  "4 seviyeli tam kategori ağacını ve faaliyet türlerini getirir.",
+server.registerTool(
+  "firma_suggest_categories",
   {
-    lang: z.enum(["tr", "en", "ar"]).optional(),
+    title: "Suggest Categories from Website or Text",
+    description:
+      "Firma web sitesi veya faaliyet açıklamasından 1 birincil sektör, en fazla 5 alt kategori ve ticari faaliyet türleri önerir (yazmaz).",
+    inputSchema: {
+      website: z.string().optional(),
+      name: z.string().optional(),
+      description: z.string().optional(),
+      services: z.array(z.string()).optional(),
+    },
+    annotations: READ_ONLY_OPEN_ANNOTATIONS,
   },
-  READ_ONLY_ANNOTATIONS,
-  async (args) => {
-    const qs = new URLSearchParams();
-    if (args.lang) qs.set("lang", args.lang);
-    const data = await callApi(`/v1/categories/tree?${qs.toString()}`);
-    return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-  },
-);
-
-server.tool(
-  "category_suggest_for_company",
-  "Firma web sitesi veya metninden 1 birincil kategori, en fazla 5 alt kategori, faaliyet türleri ve ürün/hizmet etiketleri önerir.",
-  {
-    website: z.string().optional(),
-    name: z.string().optional(),
-    description: z.string().optional(),
-    services: z.array(z.string()).optional(),
-  },
-  READ_ONLY_OPEN_ANNOTATIONS,
   async (args) => {
     const data = await callApi("/v1/ai/category-suggestions", {
       method: "POST",
@@ -251,30 +271,20 @@ server.tool(
   },
 );
 
-server.tool(
-  "company_get_categories",
-  "Bir firmanın birincil kategorisini, ek alt kategorilerini ve faaliyet türlerini getirir.",
+server.registerTool(
+  "firma_propose_categories",
   {
-    companyIdOrSlug: z.string().min(1),
+    title: "Propose Company Category Updates",
+    description: "Firma için kategori önerisi gönderir (yetkisiz istekler moderasyon kuyruğuna alınır).",
+    inputSchema: {
+      companyIdOrSlug: z.string().min(1),
+      proposedCategorySlugs: z.array(z.string()).max(6).optional(),
+      newCategorySuggestion: z.string().optional(),
+      reason: z.string().optional(),
+      claimToken: z.string().optional(),
+    },
+    annotations: WRITE_NON_IDEMPOTENT_CLOSED_ANNOTATIONS,
   },
-  READ_ONLY_ANNOTATIONS,
-  async ({ companyIdOrSlug }) => {
-    const data = await callApi(`/v1/companies/${encodeURIComponent(companyIdOrSlug)}/categories`);
-    return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-  },
-);
-
-server.tool(
-  "company_propose_categories",
-  "Firma için kategori önerisi gönderir (yetkisiz istekler moderasyon kuyruğuna alınır).",
-  {
-    companyIdOrSlug: z.string().min(1),
-    proposedCategorySlugs: z.array(z.string()).max(6).optional(),
-    newCategorySuggestion: z.string().optional(),
-    reason: z.string().optional(),
-    claimToken: z.string().optional(),
-  },
-  WRITE_NON_IDEMPOTENT_CLOSED_ANNOTATIONS,
   async ({ companyIdOrSlug, ...body }) => {
     const data = await callApi(
       `/v1/companies/${encodeURIComponent(companyIdOrSlug)}/category-proposals`,
@@ -287,55 +297,37 @@ server.tool(
   },
 );
 
-server.tool(
-  "category_get_related_services",
-  "Kategoriye ait ticari ürün ve hizmet etiketlerini getirir.",
+server.registerTool(
+  "firma_check_duplicate",
   {
-    categorySlugOrId: z.string().min(1),
+    title: "Check Duplicate Company Registration",
+    description:
+      "Kayıt öncesinde alan adı, telefon veya unvan+şehir üzerinden mükerrer firma kaydı kontrolü yapar.",
+    inputSchema: {
+      website: z.string().optional(),
+      domain: z.string().optional(),
+      name: z.string().optional(),
+      city: z.string().optional(),
+      phone: z.string().optional(),
+      email: z.string().optional(),
+    },
+    annotations: READ_ONLY_ANNOTATIONS,
   },
-  READ_ONLY_ANNOTATIONS,
-  async ({ categorySlugOrId }) => {
-    const data = await callApi(`/v1/categories/${encodeURIComponent(categorySlugOrId)}?resolveAlias=1`);
-    return {
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            {
-              category: data.category,
-              relatedProducts: data.relatedProducts,
-              relatedServices: data.relatedServices,
-            },
-            null,
-            2,
-          ),
-        },
-      ],
-    };
-  },
+  async (args) => callRemoteMcpTool("firma_check_duplicate", args),
 );
 
-server.tool(
-  "firma_get_profile",
-  "Firma slug değerine göre detaylı firma profilini döndürür.",
-  {
-    slug: z.string().min(1),
-  },
-  READ_ONLY_ANNOTATIONS,
-  async ({ slug }) => {
-    const data = await callApi(`/api/companies/${encodeURIComponent(slug)}`);
-    return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-  },
-);
-
-server.tool(
+server.registerTool(
   "firma_extract_from_url",
-  "Verilen firma web sitesinden otomatik profil taslağı çıkarır (kayıt oluşturmaz).",
   {
-    website: z.string().min(4),
-    languages: z.array(z.enum(["tr", "en", "ar", "de"])).optional(),
+    title: "Preview Company Metadata from Website URL",
+    description:
+      "Veritabanına kayıt yazmadan harici web sitesinden profil taslağı çıkarır (kayıt öncesi önizleme).",
+    inputSchema: {
+      website: z.string().min(4),
+      languages: z.array(z.enum(["tr", "en", "ar", "de"])).optional(),
+    },
+    annotations: READ_ONLY_OPEN_ANNOTATIONS,
   },
-  READ_ONLY_OPEN_ANNOTATIONS,
   async (args) => {
     const data = await callApi("/api/extract", {
       method: "POST",
@@ -345,54 +337,7 @@ server.tool(
   },
 );
 
-const registerCompanySchema = {
-  website: z
-    .string()
-    .optional()
-    .describe("Firma web sitesi URL'si (örn. https://ornekfirma.com.tr) - Otomatik AI bilgi çıkarımı için"),
-  name: z.string().optional().describe("Firma ticari veya marka adı"),
-  tagline: z.string().optional().describe("Kısa slogan veya tek cümlelik özet"),
-  description: z
-    .string()
-    .optional()
-    .describe("Detaylı firma tanıtım açıklaması (en az 20 karakter)"),
-  city: z.string().optional().describe("İl adı veya slug (örn. adana, istanbul, ankara, bursa)"),
-  district: z.string().optional().describe("İlçe adı (örn. seyhan, kadikoy, nilufer)"),
-  sector: z
-    .string()
-    .optional()
-    .describe("Ana sektör slug veya adı (örn. makine-sanayi, gida-tarim, teknoloji)"),
-  subcategorySlugs: z
-    .array(z.string())
-    .optional()
-    .describe("Alt kategori slug listesi (en fazla 5)"),
-  businessTypes: z
-    .array(z.string())
-    .optional()
-    .describe("Faaliyet türleri (URETICI, IHRACATCI, TOPTANCI, HIZMET_SAGLAYICI vb.)"),
-  address: z.string().optional().describe("Firma açık adresi"),
-  phone: z.string().optional().describe("İletişim telefonu (örn. +90 322 123 45 67)"),
-  email: z
-    .string()
-    .optional()
-    .describe("Kurumsal iletişim e-postası (KEP adresi girilmemelidir)"),
-  logoUrl: z.string().optional().describe("Firma logo URL'si"),
-  services: z.array(z.string()).optional().describe("Sunulan ürün ve hizmet etiketleri"),
-  tags: z.array(z.string()).optional().describe("Arama etiketleri"),
-  languages: z.array(z.enum(["tr", "en", "ar", "de"])).optional().describe("Profil dilleri"),
-  draftOnly: z
-    .boolean()
-    .optional()
-    .describe(
-      "true ise onay bekleyen taslak olarak kaydeder; false veya verilmezse doğrudan CANLIYA alır (varsayılan: false)",
-    ),
-  userApproved: z
-    .boolean()
-    .optional()
-    .describe("Kullanıcı firma kaydını onayladıysa true"),
-};
-
-async function handleCompanyRegistration(args: Record<string, unknown>) {
+async function handleSingleCompanyRegistration(args: Record<string, unknown>) {
   if (
     typeof args.email === "string" &&
     (args.email.toLowerCase().includes(".kep.tr") || args.email.toLowerCase().endsWith("kep.tr"))
@@ -408,7 +353,6 @@ async function handleCompanyRegistration(args: Record<string, unknown>) {
       source: "MCP",
     }),
   })) as {
-    ok?: boolean;
     company?: {
       slug: string;
       name: string;
@@ -418,129 +362,105 @@ async function handleCompanyRegistration(args: Record<string, unknown>) {
       aiConfidence?: number | null;
     };
     claimToken?: string;
-    verificationToken?: string;
     profileUrl?: string;
     claimUrl?: string;
-    verificationInstructions?: {
-      dnsTxt?: string;
-      wellKnown?: string;
-      emailDomain?: string;
-    };
   };
 
   assertRegistrationResponse(data);
   const c = data.company;
-
   const summaryLines = [
     c?.status === "PUBLISHED"
       ? `✓ Firma başarıyla FirmaNex rehberine eklendi ve CANLIYA ALINDI!`
-      : `✓ Firma taslak olarak başarıyla kaydedildi.`,
-    `• Firma Adı : ${c?.name ?? args.name ?? "-"}`,
+      : `✓ Firma taslak (PENDING_VERIFICATION) olarak kaydedildi.`,
+    `• Firma Adı : ${c?.name ?? String(args.name ?? "-")}`,
     `• Slug      : ${c?.slug ?? "-"}`,
-    `• Konum     : ${c?.cityName ?? args.city ?? "-"} / ${c?.sectorName ?? args.sector ?? "-"}`,
-    `• Durum     : ${c?.status ?? "PUBLISHED"}`,
-    c?.aiConfidence !== null && c?.aiConfidence !== undefined
-      ? `• AI Skoru  : %${c.aiConfidence}`
-      : null,
+    `• Konum     : ${c?.cityName ?? String(args.city ?? "-")} / ${c?.sectorName ?? String(args.sector ?? "-")}`,
+    `• Durum     : ${c?.status ?? "PENDING_VERIFICATION"}`,
     `• Canlı URL : ${data.profileUrl}`,
     `• Claim Kod : ${data.claimToken ?? "-"}`,
     `• Rozet URL : ${data.claimUrl}`,
-  ].filter(Boolean);
+  ];
 
   return {
     content: [
       {
         type: "text" as const,
-        text: `${summaryLines.join("\n")}\n\n${JSON.stringify(
-          data,
-          null,
-          2,
-        )}`,
+        text: `${summaryLines.join("\n")}\n\n${JSON.stringify(data, null, 2)}`,
       },
     ],
   };
 }
 
-server.tool(
+server.registerTool(
   "firma_register",
-  "Kullanıcı bir firmayı FirmaNex rehberine eklemenizi istediğinde firma ilanı oluşturur. Web sitesi için önce firma_extract_from_url ile bilgileri önizleyin; bu araç varsayılan olarak profili doğrudan PUBLISHED yapar. Taslak isteniyorsa draftOnly:true gönderin. Bilgi uydurmayın; kayıt sonucundaki profileUrl ve claimUrl adreslerini iletin. Web sitesi verilebilir veya firma alanları doğrudan gönderilebilir.",
-  registerCompanySchema,
-  WRITE_APPROVAL_ANNOTATIONS,
-  handleCompanyRegistration,
-);
-
-server.tool(
-  "firma_create_draft",
-  "Kullanıcı için firma ilanı taslağı oluşturur. Web sitesinden otomatik çıkarım yaparak veya verilen bilgilerle PENDING_VERIFICATION kaydı üretir (varsayılan draftOnly=true). Kullanıcı doğrudan yayınlanmasını istiyorsa firma_register aracını tercih edin veya draftOnly:false gönderin.",
   {
-    ...registerCompanySchema,
-    draftOnly: z
-      .boolean()
-      .optional()
-      .describe("Varsayılan true (taslak olarak kaydeder); doğrudan yayınlamak için false gönderin"),
+    title: "Register Single or Batch Companies",
+    description:
+      "Tekil firma veya companies dizisiyle 1-10 firmayı mükerrer kontrolüyle kaydeder. Web sitesi + ulaşılabilir telefon veya e-posta varsa doğrudan PUBLISHED yayınlanır; aksi durumda veya draftOnly=true olduğunda PENDING_VERIFICATION taslağı kalır.",
+    inputSchema: {
+      website: z.string().optional().describe("Firma web sitesi URL'si"),
+      name: z.string().optional().describe("Firma ticari veya marka adı"),
+      tagline: z.string().optional(),
+      description: z.string().optional(),
+      city: z.string().optional(),
+      district: z.string().optional(),
+      sector: z.string().optional(),
+      subcategorySlugs: z.array(z.string()).optional(),
+      businessTypes: z.array(z.string()).optional(),
+      address: z.string().optional(),
+      phone: z.string().optional(),
+      email: z.string().optional(),
+      logoUrl: z.string().optional(),
+      services: z.array(z.string()).optional(),
+      tags: z.array(z.string()).optional(),
+      languages: z.array(z.enum(["tr", "en", "ar", "de"])).optional(),
+      companies: z.array(z.record(z.string(), z.unknown())).min(1).max(10).optional(),
+      skipDuplicates: z.boolean().optional(),
+      draftOnly: z.boolean().optional(),
+      userApproved: z.boolean().optional(),
+    },
+    annotations: WRITE_APPROVAL_ANNOTATIONS,
   },
-  WRITE_APPROVAL_ANNOTATIONS,
-  async (args) =>
-    handleCompanyRegistration({
-      ...args,
-      draftOnly: args.draftOnly ?? true,
-    }),
+  async (args) => {
+    if (Array.isArray(args.companies) && args.companies.length > 0) {
+      return callRemoteMcpTool("firma_register", args);
+    }
+    const { companies: _ignored, skipDuplicates: _skip, ...singleArgs } = args;
+    void _ignored;
+    void _skip;
+    return handleSingleCompanyRegistration(singleArgs);
+  },
 );
 
-server.tool(
-  "firma_check_duplicate",
-  "Kayıt öncesinde bir firmanın web sitesi/alan adı, telefonu veya unvan+şehir üzerinden FirmaNex dizininde daha önce kayıtlı olup olmadığını kontrol eder. / Check if a company already exists in FirmaNex before creating a duplicate listing.",
+server.registerTool(
+  "firma_list_owned",
   {
-    website: z.string().optional().describe("Web sitesi URL'si (örn: https://www.structiva.com.tr)"),
-    domain: z.string().optional().describe("Alan adı (örn: structiva.com.tr)"),
-    name: z.string().optional().describe("Firma ünvanı"),
-    city: z.string().optional().describe("Şehir adı veya slug"),
-    phone: z.string().optional().describe("Telefon numarası"),
-    email: z.string().optional().describe("E-posta adresi"),
+    title: "List Authenticated User Owned Companies",
+    description:
+      "OAuth 2.1 / FIRMANEX_AUTH_TOKEN oturumu açık olan kullanıcının sahip olduğu firmaları (yayınlı, taslak, askıda) listeler.",
+    inputSchema: {
+      status: z.enum(["ALL", "PUBLISHED", "PENDING_VERIFICATION", "SUSPENDED"]).optional(),
+      limit: z.number().int().min(1).max(100).optional(),
+    },
+    annotations: READ_ONLY_ANNOTATIONS,
   },
-  READ_ONLY_ANNOTATIONS,
-  async (args) => callRemoteMcpTool("firma_check_duplicate", args),
+  async (args) => callRemoteMcpTool("firma_list_owned", args),
 );
 
-server.tool(
-  "firma_list_categories",
-  "FirmaNex 40 ana sektör ve 594+ alt kategorisini TR/EN/AR isimleri, NACE kodları ve opsiyonel firma sayılarıyla listeler. / List all FirmaNex B2B categories with NACE codes and optional counts.",
-  {
-    lang: z.enum(["tr", "en", "ar"]).optional(),
-    depth: z.number().int().min(1).max(4).optional(),
-    parentId: z.string().optional(),
-    includeCounts: z.boolean().optional(),
-    limit: z.number().int().min(1).max(1000).optional(),
-  },
-  READ_ONLY_ANNOTATIONS,
-  async (args) => callRemoteMcpTool("firma_list_categories", args),
-);
-
-server.tool(
-  "firma_bulk_register",
-  "Kullanıcının açık onayıyla (userApproved: true) 1 ila 10 firmayı mükerrer kontrolü yaparak toplu kaydeder. / Bulk register 1-10 companies with explicit user approval and duplicate checks.",
-  {
-    companies: z.array(z.record(z.string(), z.unknown())).min(1).max(10),
-    draftOnly: z.boolean().optional(),
-    skipDuplicates: z.boolean().optional(),
-    userApproved: z.boolean().refine((v) => v === true, {
-      message: "Kullanıcı onayı (userApproved: true) toplu kayıt için zorunludur.",
-    }),
-  },
-  WRITE_APPROVAL_ANNOTATIONS,
-  async (args) => callRemoteMcpTool("firma_bulk_register", args),
-);
-
-server.tool(
+server.registerTool(
   "firma_verify_ownership",
-  "Firma alan adını DNS TXT, .well-known veya kurumsal e-posta ile doğrular (claimToken veya Bearer oturumu kabul edilir).",
   {
-    slug: z.string(),
-    claimToken: z.string().optional(),
-    method: z.enum(["dns-txt", "well-known", "email-domain", "claim-code"]),
-    email: z.string().optional(),
+    title: "Verify Company Domain or Email Ownership",
+    description:
+      "Firma alan adını DNS TXT, .well-known, kurumsal e-posta veya claim-code ile aktif olarak doğrular.",
+    inputSchema: {
+      slug: z.string(),
+      claimToken: z.string().optional(),
+      method: z.enum(["dns-txt", "well-known", "email-domain", "claim-code"]),
+      email: z.string().optional(),
+    },
+    annotations: WRITE_IDEMPOTENT_OPEN_ANNOTATIONS,
   },
-  WRITE_IDEMPOTENT_OPEN_ANNOTATIONS,
   async ({ slug, claimToken, method, email }) => {
     const data = await callApi(`/api/companies/${encodeURIComponent(slug)}/verify`, {
       method: "POST",
@@ -550,36 +470,40 @@ server.tool(
   },
 );
 
-server.tool(
+server.registerTool(
   "firma_update_profile",
-  "claimToken veya FIRMANEX_AUTH_TOKEN (Authorization: Bearer) sahip oturumu ile mevcut firma profilini günceller.",
   {
-    slug: z.string(),
-    claimToken: z.string().optional(),
-    name: z.string().optional(),
-    tagline: z.string().optional(),
-    description: z.string().optional(),
-    city: z.string().optional(),
-    district: z.string().optional(),
-    address: z.string().optional(),
-    phone: z.string().optional(),
-    email: z.string().optional(),
-    website: z.string().optional(),
-    logoUrl: z.string().optional(),
-    sector: z.string().optional(),
-    subcategorySlugs: z.array(z.string()).optional(),
-    businessTypes: z.array(z.string()).optional(),
-    services: z.array(z.string()).optional(),
-    tags: z.array(z.string()).optional(),
-    socialLinks: z.record(z.string(), z.string()).optional(),
-    foundedYear: z.number().int().optional(),
-    employeeCount: z.string().optional(),
-    certifications: z.array(z.string()).optional(),
-    moq: z.string().optional(),
-    leadTimeDays: z.number().int().optional(),
-    capacityNotes: z.string().optional(),
+    title: "Update Authorized Company Profile",
+    description:
+      "claimToken veya FIRMANEX_AUTH_TOKEN sahip oturumu ile mevcut firma profilini günceller.",
+    inputSchema: {
+      slug: z.string(),
+      claimToken: z.string().optional(),
+      name: z.string().optional(),
+      tagline: z.string().optional(),
+      description: z.string().optional(),
+      city: z.string().optional(),
+      district: z.string().optional(),
+      address: z.string().optional(),
+      phone: z.string().optional(),
+      email: z.string().optional(),
+      website: z.string().optional(),
+      logoUrl: z.string().optional(),
+      sector: z.string().optional(),
+      subcategorySlugs: z.array(z.string()).optional(),
+      businessTypes: z.array(z.string()).optional(),
+      services: z.array(z.string()).optional(),
+      tags: z.array(z.string()).optional(),
+      socialLinks: z.record(z.string(), z.string()).optional(),
+      foundedYear: z.number().int().optional(),
+      employeeCount: z.string().optional(),
+      certifications: z.array(z.string()).optional(),
+      moq: z.string().optional(),
+      leadTimeDays: z.number().int().optional(),
+      capacityNotes: z.string().optional(),
+    },
+    annotations: WRITE_IDEMPOTENT_CLOSED_ANNOTATIONS,
   },
-  WRITE_IDEMPOTENT_CLOSED_ANNOTATIONS,
   async ({ slug, claimToken, ...patch }) => {
     const headers: Record<string, string> = {};
     if (claimToken) headers["x-claim-token"] = claimToken;
@@ -592,69 +516,64 @@ server.tool(
   },
 );
 
-server.tool(
+server.registerTool(
   "firma_request_quote",
-  "Yayınlanmış bir firmaya B2B teklif talebi gönderir. ÖNEMLİ: Çağırmadan önce kullanıcıya hedef firma adı ve teklif mesajını gösterip açık onay aldıktan sonra userApproved: true ile gönderin.",
   {
-    slug: z.string(),
-    requesterName: z.string(),
-    requesterCompany: z.string().optional(),
-    requesterEmail: z.string().email(),
-    requesterPhone: z.string().optional(),
-    quantity: z.string().optional(),
-    deliveryNote: z.string().optional(),
-    budgetRange: z.string().optional(),
-    qualityStandard: z.string().optional(),
-    contactPreference: z.enum(["EMAIL", "PHONE", "WHATSAPP", "PANEL"]).optional(),
-    message: z.string().min(10),
-    userApproved: z.boolean().refine((v) => v === true, { message: USER_APPROVAL_MSG }).describe("Kullanıcı teklif gönderimini açıkça onayladıysa true"),
+    title: "Send Approval-Gated Single or Batch RFQ",
+    description:
+      "Tek firmaya (slug) veya 1-3 firmaya (slugs) B2B teklif talebi (RFQ) gönderir. Çağırmadan önce açık kullanıcı onayı (userApproved: true) zorunludur.",
+    inputSchema: {
+      slug: z.string().optional().describe("Tekli teklif için firma slug"),
+      slugs: z.array(z.string().min(1)).min(1).max(3).optional().describe("Toplu teklif için 1-3 firma slug listesi"),
+      requesterName: z.string().min(2),
+      requesterCompany: z.string().optional(),
+      requesterEmail: z.string().email(),
+      requesterPhone: z.string().optional(),
+      quantity: z.string().optional(),
+      deliveryNote: z.string().optional(),
+      budgetRange: z.string().optional(),
+      qualityStandard: z.string().optional(),
+      contactPreference: z.enum(["EMAIL", "PHONE", "WHATSAPP", "PANEL"]).optional(),
+      message: z.string().min(10),
+      requirement: z.string().optional(),
+      userApproved: z.boolean().refine((v) => v === true, { message: USER_APPROVAL_MSG }),
+    },
+    annotations: WRITE_APPROVAL_ANNOTATIONS,
   },
-  WRITE_APPROVAL_ANNOTATIONS,
-  async ({ slug, userApproved: _approved, ...rest }) => {
+  async ({ slug, slugs, userApproved: _approved, ...rest }) => {
+    void _approved;
+    if (Array.isArray(slugs) && slugs.length > 0) {
+      const data = await callApi("/api/quotes/batch", {
+        method: "POST",
+        body: JSON.stringify({ slugs, ...rest, source: "MCP" }),
+      });
+      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+    }
+    if (!slug) {
+      throw new Error("Teklif gönderimi için slug veya slugs parametresi gereklidir.");
+    }
+    const { requirement: _req, ...singleRest } = rest;
+    void _req;
     const data = await callApi(`/api/companies/${encodeURIComponent(slug)}/quotes`, {
       method: "POST",
-      body: JSON.stringify({ ...rest, source: "MCP" }),
+      body: JSON.stringify({ ...singleRest, source: "MCP" }),
     });
     return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
   },
 );
 
-server.tool(
-  "firma_request_batch_quote",
-  "Karşılaştırılan 1 ila 3 firmaya tek seferde B2B toplu teklif (RFQ) talebi gönderir. ÖNEMLİ: Çağırmadan önce kullanıcıdan açık onay alıp userApproved: true geçin.",
-  {
-    slugs: z.array(z.string().min(1)).min(1).max(3),
-    requesterName: z.string().min(2),
-    requesterCompany: z.string().optional(),
-    requesterEmail: z.string().email(),
-    requesterPhone: z.string().optional(),
-    quantity: z.string().optional(),
-    deliveryNote: z.string().optional(),
-    budgetRange: z.string().optional(),
-    qualityStandard: z.string().optional(),
-    contactPreference: z.enum(["EMAIL", "PHONE", "WHATSAPP", "PANEL"]).optional(),
-    message: z.string().min(10),
-    requirement: z.string().optional(),
-    userApproved: z.boolean().refine((v) => v === true, { message: USER_APPROVAL_MSG }).describe("Kullanıcı toplu teklif gönderimini onayladıysa true"),
-  },
-  WRITE_APPROVAL_ANNOTATIONS,
-  async ({ userApproved: _approved, ...rest }) => {
-    const data = await callApi("/api/quotes/batch", {
-      method: "POST",
-      body: JSON.stringify({ ...rest, source: "MCP" }),
-    });
-    return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-  },
-);
-
-server.tool(
+server.registerTool(
   "firma_delete_company",
-  "Hatalı veya istenmeyen bir firma kaydını claimToken veya FIRMANEX_AUTH_TOKEN (sahip/admin oturumu) ile siler.",
   {
-    slug: z.string(),
-    claimToken: z.string().optional(),
+    title: "Delete Authorized Company Listing",
+    description:
+      "Hatalı veya istenmeyen bir firma kaydını claimToken veya FIRMANEX_AUTH_TOKEN sahip/admin oturumu ile siler.",
+    inputSchema: {
+      slug: z.string(),
+      claimToken: z.string().optional(),
+    },
+    annotations: DESTRUCTIVE_ANNOTATIONS,
   },
-  DESTRUCTIVE_ANNOTATIONS,
   async ({ slug, claimToken }) => {
     const headers: Record<string, string> = {};
     if (claimToken) headers["x-claim-token"] = claimToken;
@@ -667,53 +586,36 @@ server.tool(
   },
 );
 
-server.tool(
-  "osb_search",
-  "Türkiye genelindeki Organize Sanayi Bölgeleri (GOSB, İTOSB, İkitelli OSB, OSTİM, Bursa OSB, Başpınar OSB vb.) içindeki üretici ve sanayi firmalarını arar.",
+server.registerTool(
+  "firma_get_quote_status",
   {
-    osb: z.string().optional().describe("OSB adı veya slug (örn: gebze-osb, ikitelli-osb, ostim)"),
-    city: z.string().optional().describe("İl adı veya slug"),
-    sector: z.string().optional().describe("Sektör slug"),
-    q: z.string().optional().describe("Ürün/hizmet veya firma adı filtresi"),
-    verifiedOnly: z.boolean().optional(),
-    limit: z.number().int().min(1).max(50).optional(),
+    title: "Get B2B Quote Request Status",
+    description:
+      "Gönderilen B2B teklif talebinin (RFQ) durumunu ve tedarikçi yanıtını requesterEmail veya sahip yetkisiyle sorgular.",
+    inputSchema: {
+      quoteId: z.string().min(4),
+      requesterEmail: z.string().email().optional(),
+      claimToken: z.string().optional(),
+    },
+    annotations: READ_ONLY_ANNOTATIONS,
   },
-  READ_ONLY_ANNOTATIONS,
-  async (args) => callRemoteMcpTool("osb_search", args),
+  async (args) => callRemoteMcpTool("firma_get_quote_status", args),
 );
 
-server.tool(
-  "market_statistics",
-  "FirmaNex canlı dizin istatistiklerini döndürür: toplam firma, doğrulanmış firma, il/sektör yoğunluğu ve OSB özetleri.",
+server.registerTool(
+  "firma_get_statistics",
   {
-    sector: z.string().optional().describe("Belirli sektör filtresi"),
-    city: z.string().optional().describe("Belirli il filtresi"),
-    includeOsb: z.boolean().optional().describe("OSB dağılım özetini dahil et"),
+    title: "Get Live B2B Directory Market Statistics",
+    description:
+      "FirmaNex canlı dizin istatistiklerini döndürür: toplam firma, doğrulanmış firma, il/sektör yoğunluğu ve OSB özetleri.",
+    inputSchema: {
+      sector: z.string().optional(),
+      city: z.string().optional(),
+      includeOsb: z.boolean().optional(),
+    },
+    annotations: READ_ONLY_ANNOTATIONS,
   },
-  READ_ONLY_ANNOTATIONS,
-  async (args) => callRemoteMcpTool("market_statistics", args),
-);
-
-server.tool(
-  "rfq_status",
-  "Gönderilen bir B2B teklif talebinin (RFQ) durumunu ve varsa tedarikçi yanıtını requesterEmail veya firma sahip yetkisiyle sorgular.",
-  {
-    quoteId: z.string().min(4).describe("Teklif talebi ID değeri"),
-    requesterEmail: z.string().email().optional().describe("Teklifi gönderen alıcı e-posta adresi"),
-    claimToken: z.string().optional().describe("Firma sahip anahtarı"),
-  },
-  READ_ONLY_ANNOTATIONS,
-  async (args) => callRemoteMcpTool("rfq_status", args),
-);
-
-server.tool(
-  "firma_verify",
-  "Bir firmanın doğrulama seviyesini, DNS TXT / .well-known doğrulama hedeflerini ve OSB/güven kanıtlarını salt-okunur olarak inceler.",
-  {
-    slug: z.string().min(2).describe("Firma URL slug değeri"),
-  },
-  READ_ONLY_ANNOTATIONS,
-  async (args) => callRemoteMcpTool("firma_verify", args),
+  async (args) => callRemoteMcpTool("firma_get_statistics", args),
 );
 
 const MCP_RESOURCES = [

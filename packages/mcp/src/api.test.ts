@@ -156,8 +156,12 @@ test("MCP stdio server forwards FIRMANEX_AUTH_TOKEN, compares companies, and enf
     assert.equal((deleteDef.inputSchema?.properties as Record<string, unknown>)?.adminKey, undefined);
 
     const drafted = await client.callTool({
-      name: "firma_create_draft",
-      arguments: { name: "Taslak Firma", description: "Sanayi makineleri ve endüstriyel otomasyon çözümleri." },
+      name: "firma_register",
+      arguments: {
+        name: "Taslak Firma",
+        description: "Sanayi makineleri ve endüstriyel otomasyon çözümleri.",
+        draftOnly: true,
+      },
     });
     assert.notEqual(drafted.isError, true);
     assert.ok(JSON.stringify(drafted.content).includes("PENDING_VERIFICATION"));
@@ -209,7 +213,7 @@ test("MCP stdio server forwards FIRMANEX_AUTH_TOKEN, compares companies, and enf
     assert.equal(quoteJson.quoteRequests, 1);
 
     const rejectedBatch = await client.callTool({
-      name: "firma_request_batch_quote",
+      name: "firma_request_quote",
       arguments: {
         slugs: ["yetkili-firma", "ikinci-firma"],
         requesterName: "Ali Kaya",
@@ -221,7 +225,7 @@ test("MCP stdio server forwards FIRMANEX_AUTH_TOKEN, compares companies, and enf
     assert.equal(rejectedBatch.isError, true);
 
     const approvedBatch = await client.callTool({
-      name: "firma_request_batch_quote",
+      name: "firma_request_quote",
       arguments: {
         slugs: ["yetkili-firma", "ikinci-firma"],
         requesterName: "Ali Kaya",
@@ -247,7 +251,7 @@ test("MCP stdio server forwards FIRMANEX_AUTH_TOKEN, compares companies, and enf
   }
 });
 
-test("MCP stdio server declares all 26 tools with complete boolean hints", async () => {
+test("MCP stdio server declares all 17 unified firma_* tools with complete boolean hints", async () => {
   const baseUrl = "https://registry.test";
   const fixture = `globalThis.fetch = async () => Response.json({ ok: true });`;
   const client = new Client({ name: "tool-hints-test", version: "1.0.0" });
@@ -270,43 +274,35 @@ test("MCP stdio server declares all 26 tools with complete boolean hints", async
     },
   });
 
-  const ALL_TWENTY_SIX_TOOLS = [
-    "firma_search_b2b_ai",
+  const ALL_SEVENTEEN_TOOLS = [
     "firma_search",
-    "firma_match_ai",
+    "firma_match",
     "firma_compare",
     "firma_list_categories",
-    "category_search",
-    "category_get_tree",
-    "category_suggest_for_company",
-    "company_get_categories",
-    "company_propose_categories",
-    "category_get_related_services",
     "firma_get_profile",
+    "firma_suggest_categories",
+    "firma_propose_categories",
     "firma_check_duplicate",
     "firma_extract_from_url",
     "firma_register",
-    "firma_bulk_register",
-    "firma_create_draft",
+    "firma_list_owned",
     "firma_verify_ownership",
     "firma_update_profile",
     "firma_request_quote",
-    "firma_request_batch_quote",
     "firma_delete_company",
-    "osb_search",
-    "market_statistics",
-    "rfq_status",
-    "firma_verify",
+    "firma_get_quote_status",
+    "firma_get_statistics",
   ] as const;
 
   try {
     await client.connect(transport);
     const listed = await client.listTools();
-    assert.equal(listed.tools.length, 26);
+    assert.equal(listed.tools.length, 17);
 
-    for (const toolName of ALL_TWENTY_SIX_TOOLS) {
+    for (const toolName of ALL_SEVENTEEN_TOOLS) {
       const tool = listed.tools.find((t) => t.name === toolName);
       assert.ok(tool, `Tool ${toolName} should be present in listed tools`);
+      assert.ok(tool.title && tool.title.length >= 3, `Tool ${toolName} must have human-readable title`);
       assert.ok(tool.description && tool.description.length > 5, `Tool ${toolName} must have description`);
       assert.ok(tool.annotations, `Tool ${toolName} must have annotations object`);
       assert.equal(

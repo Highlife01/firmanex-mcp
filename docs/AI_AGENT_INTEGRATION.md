@@ -1,12 +1,12 @@
 # FirmaNex Yapay Zeka Ajanları Entegrasyon Rehberi
 ## Cursor · Antigravity · Cline · Claude (Code & Desktop) · Manus
 
-FirmaNex, Türkiye genelindeki B2B firmalarını yapay zekâ çağına taşıyan AI-native bir firma rehberidir. Bu doküman; **Cursor**, **Antigravity**, **Cline**, **Claude**, **Codex** ve **Manus** gibi yapay zekâ ajanlarının tarayıcıya girmeden standart **Model Context Protocol (MCP)** ve HTTP API üzerinden firma araması, karşılaştırması (`firma_compare`), yetkili firma kaydı oluşturması (`firma_register` + sahiplik doğrulaması) ve açık kullanıcı onayı (`userApproved: true`) ile teklif istemesi (`firma_request_quote`, `firma_request_batch_quote`) için hazırlanmıştır.
+FirmaNex, Türkiye genelindeki B2B firmalarını yapay zekâ çağına taşıyan AI-native bir firma rehberidir. Bu doküman; **Cursor**, **Antigravity**, **Cline**, **Claude**, **Codex** ve **Manus** gibi yapay zekâ ajanlarının tarayıcıya girmeden standart **Model Context Protocol (MCP)** ve HTTP API üzerinden firma araması (`firma_search`, `firma_match`), karşılaştırması (`firma_compare`), yetkili firma kaydı oluşturması (`firma_register` + sahiplik doğrulaması) ve açık kullanıcı onayı (`userApproved: true`) ile tekli/toplu teklif istemesi (`firma_request_quote`) için hazırlanmıştır.
 
 > **Canlı Uzak MCP, Resmi Registry & NPM Paket Durumu:**
-> - **Canlı Uzak Streamable HTTP MCP (26 Araç + ChatGPT Apps SDK Widgets + OAuth 2.1):** `https://www.firmanex.com.tr/api/mcp` (keşif: `https://www.firmanex.com.tr/.well-known/mcp.json`)
+> - **Canlı Uzak Streamable HTTP MCP (17 Birleşik Araç + ChatGPT Apps SDK Widgets + OAuth 2.1):** `https://www.firmanex.com.tr/api/mcp` (keşif: `https://www.firmanex.com.tr/.well-known/mcp.json`)
 > - **Resmi MCP Registry:** `io.github.Highlife01/firmanex` (`https://registry.modelcontextprotocol.io`)
-> - **NPM Paketleri (Yayında):** CLI `firmanex` (`0.2.1`) ve stdio MCP `firmanex-mcp` (`npx -y firmanex-mcp`, `0.3.1` yayında / monorepo hedefi `0.3.2`).
+> - **NPM Paketleri:** CLI `firmanex` (`0.2.1`) ve stdio MCP `firmanex-mcp` (`npx -y firmanex-mcp`, `0.3.1` yayında / monorepo hedefi `0.3.3`).
 > - **Hugging Face MCP Space:** `https://huggingface.co/spaces/highlife01/firmanexmcp` (`https://highlife01-firmanexmcp.hf.space/gradio_api/mcp/sse`).
 
 ---
@@ -267,11 +267,12 @@ curl -X POST https://www.firmanex.com.tr/v1/ai/search \
 - `results[].rfq`: `directQuoteUrl` (teklif sayfası linki) ve `directRfqApiEndpoint` (doğrudan API teklif formu)
 - `results[].matchReasons`: Eşleşme gerekçeleri
 
-### B. MCP `firma_search_b2b_ai` Aracı:
+### B. MCP `firma_search` (`mode: "ai"`) Aracı:
 ```json
 {
-  "name": "firma_search_b2b_ai",
+  "name": "firma_search",
   "arguments": {
+    "mode": "ai",
     "query": "Mersin'de kırmızı mercimek ihracatçısı bul",
     "verifiedOnly": true,
     "limit": 5
@@ -279,7 +280,7 @@ curl -X POST https://www.firmanex.com.tr/v1/ai/search \
 }
 ```
 
-### C. MCP Karşılaştırma ve Kullanıcı Onaylı Teklif Akışı (`firma_compare`, `firma_request_quote`, `firma_request_batch_quote`)
+### C. MCP Karşılaştırma ve Kullanıcı Onaylı Teklif Akışı (`firma_compare`, `firma_request_quote`)
 
 1. **Çoklu Firma Karşılaştırma (`firma_compare` veya `POST /api/companies/compare`):**
 ```json

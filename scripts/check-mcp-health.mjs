@@ -78,7 +78,7 @@ async function run() {
   const infoRes = await request(MCP_URL, { headers: { Accept: "application/json" } });
   assert.equal(infoRes.status, 200);
   assert.equal(infoRes.json?.transport, "streamable-http");
-  assert.equal(infoRes.json?.tools?.length, 26);
+  assert.equal(infoRes.json?.tools?.length, 17);
 
   const sseProbeRes = await request(MCP_URL, { headers: { Accept: "text/event-stream" } });
   assert.equal(sseProbeRes.status, 405);
@@ -125,14 +125,16 @@ async function run() {
   // 5. tools/list & complete annotation hints audit
   const toolsList = await mcpPost({ jsonrpc: "2.0", id: 4, method: "tools/list" }, { "Mcp-Session-Id": sessionId });
   const tools = toolsList.json?.result?.tools || [];
-  assert.equal(tools.length, 26, `Expected 26 tools, got ${tools.length}`);
+  assert.equal(tools.length, 17, `Expected 17 unified firma_* tools, got ${tools.length}`);
   for (const t of tools) {
+    assert.ok(t.name.startsWith("firma_"), `${t.name} must use unified firma_* prefix`);
     assert.ok(typeof t.title === "string" && t.title.length >= 3, `${t.name} missing human-readable title`);
     assert.ok(t.annotations, `${t.name} missing annotations`);
     for (const flag of ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]) {
       assert.equal(typeof t.annotations[flag], "boolean", `${t.name}.${flag} must be boolean`);
     }
   }
+  assert.ok(tools.some((t) => t.name === "firma_list_owned"), "firma_list_owned must be listed");
   const extractTool = tools.find((t) => t.name === "firma_extract_from_url");
   assert.equal(extractTool?.annotations?.openWorldHint, true);
   const updateTool = tools.find((t) => t.name === "firma_update_profile");
@@ -228,7 +230,7 @@ async function run() {
   );
   assert.equal(reuseDeleted.status, 404);
 
-  console.log("ALL MCP HEALTH CHECKS PASSED (26 tools, 10 resources, session revocation, security & discovery OK).");
+  console.log("ALL MCP HEALTH CHECKS PASSED (17 unified firma_* tools, 10 resources, session revocation, security & discovery OK).");
 }
 
 run().catch((err) => {

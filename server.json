@@ -9,12 +9,12 @@
     "subfolder": "packages/mcp"
   },
   "websiteUrl": "https://www.firmanex.com.tr/entegrasyon",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "firmanex-mcp",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "transport": { "type": "stdio" },
       "environmentVariables": [
         {

@@ -125,36 +125,27 @@ claude mcp add --transport sse firmanex-hf https://highlife01-firmanexmcp.hf.spa
 
 ---
 
-## 🛠️ MCP Araçları (26 Tools)
+## 🛠️ MCP Araçları (17 Unified `firma_*` Tools)
 
 | Araç | Açıklama |
 | --- | --- |
-| `firma_search` | Şehir, ilçe, sektör, faaliyet türü ve anahtar kelimeye göre arama yapar. |
-| `firma_search_b2b_ai` | Tedarikçi tipi, kategori ve doğrulama kanıtlarına göre AI ağırlıklı B2B tedarikçi araması yapar. |
-| `firma_match_ai` | Doğal dilde yazılan B2B ihtiyacını analiz edip uygun firmaları eşleştirir (sponsor ağırlığı olmadan organik sıralama). |
-| **`firma_compare`** | En fazla 5 firmayı güven seviyesi, iletişim kanalları, sektör/kategori ve ihtiyaca uygunluk açısından yan yana karşılaştırır. |
-| `firma_get_profile` | Firma slug değerine göre profil detaylarını ve güven profilini döndürür. |
-| **`firma_check_duplicate`** | Kayıt öncesinde alan adı (`website`/`domain`), telefon veya unvan+şehir ile mükerrer firma kontrolü yapar. |
-| `firma_extract_from_url` | Web sitesinden SSRF & prompt-injection korumalı taslak bilgi çıkarır (veritabanına kaydetmez). |
-| **`firma_register`** | **Yetkili firma kayıt aracı.** Mükerrer kontrolüyle web sitesi taranarak veya manuel parametrelerle firma oluşturur; OAuth Bearer / `FIRMANEX_AUTH_TOKEN` verildiğinde hesaba bağlar. |
-| **`firma_bulk_register`** | Açık kullanıcı onayı (`userApproved: true`) ile 1–10 firmayı tek seferde mükerrer kontrolü yaparak kaydeder. |
-| `firma_create_draft` | `firma_register` için taslak odaklı (`PENDING_VERIFICATION`) eşdeğer araç. |
-| `firma_verify_ownership` | DNS TXT veya `.well-known` ile alan adı doğrular; e-posta rozeti doğrulanmış oturum gerektirir. |
+| `firma_search` | Şehir, ilçe, sektör, ürün, sertifika ve faaliyet türüne göre arar (`mode`: `standard`, `ai` veya `osb` / `osb` parametresi). |
+| `firma_match` | Doğal dilde yazılan B2B ihtiyacını analiz edip uygun sektör ve firmaları organik eşleştirir. |
+| **`firma_compare`** | En fazla 5 firmayı güven seviyesi, iletişim kanalları ve ihtiyaca uygunluk açısından yan yana karşılaştırır. |
+| `firma_list_categories` | Tek uçta kategori listeler, `q` ile arar, `tree: true` ile 4 seviyeli NACE ağacını, `categorySlugOrId` ile ilgili ürünleri, `companyIdOrSlug` ile firmanın kategorilerini getirir. |
+| `firma_get_profile` | Firma profilini, `includeVerification: true` ile salt-okunur doğrulama kanıtlarını ve `includeCategories: true` ile kategorilerini döndürür. |
+| `firma_suggest_categories` | Web sitesi, ad veya açıklamadan 1 birincil + en fazla 5 alt kategori ve faaliyet türü önerir (salt-okunur). |
+| `firma_propose_categories` | Mevcut bir firma için kategori güncelleme önerisi gönderir. |
+| **`firma_check_duplicate`** | Kayıt öncesinde alan adı (`website`/`domain`), telefon, e-posta veya unvan+şehir ile mükerrer kontrolü yapar. |
+| `firma_extract_from_url` | Web sitesinden SSRF & prompt-injection korumalı taslak bilgi çıkarır (veritabanına yazmaz). |
+| **`firma_register`** | **Tekil veya toplu (`companies`[1..10]) firma kayıt aracı.** Kurumsal site + telefon/e-posta varsa doğrudan `PUBLISHED`, yoksa veya `draftOnly: true` ile `PENDING_VERIFICATION` taslağı kaydeder. |
+| `firma_list_owned` | OAuth 2.1 / `FIRMANEX_AUTH_TOKEN` oturumu açık kullanıcının sahip olduğu firmaları listeler. |
+| `firma_verify_ownership` | DNS TXT, `.well-known` veya kurumsal e-posta ile sahipliği aktif olarak doğrular. |
 | `firma_update_profile` | `claimToken` veya sahip oturumu ile mevcut firma bilgilerini günceller. |
-| **`firma_request_quote`** | Canlıdaki bir firmaya B2B teklif talebi iletir (**açık kullanıcı onayı `userApproved: true` zorunludur**). |
-| **`firma_request_batch_quote`** | Karşılaştırılan 1–3 firmaya toplu teklif talebi gönderir (**açık kullanıcı onayı `userApproved: true` zorunludur**). |
-| `firma_delete_company` | `claimToken` veya sahip/admin oturumu ile hatalı kaydı siler. |
-| `firma_list_categories` | 40 ana sektör ve 594+ alt kategoriyi TR/EN/AR isimleri, NACE kodları ve opsiyonel firma sayılarıyla listeler. |
-| `category_search` | NACE uyumlu 40 sektör ve 594+ alt kategori içinde arama yapar. |
-| `category_get_tree` | 4 seviyeli tam NACE kategori ağacını ve faaliyet türlerini (`BUSINESS_TYPES`) döndürür. |
-| `category_suggest_for_company` | Firma web sitesi, adı, açıklaması veya hizmetlerinden 1 birincil + en fazla 5 alt kategori ve faaliyet türü önerir. |
-| `company_get_categories` | Bir firmanın birincil kategorisini, ek alt kategorilerini ve faaliyet türlerini getirir. |
-| `company_propose_categories` | Mevcut bir firma için kategori güncelleme önerisi gönderir (yetkisiz istekler moderasyon kuyruğuna alınır). |
-| `category_get_related_services` | Belirli bir kategoriye ait ticari ürün ve hizmet etiketlerini getirir. |
-| `osb_search` | Organize Sanayi Bölgeleri (GOSB, İTOSB, İkitelli OSB, OSTİM vb.) içindeki sanayi firmalarını arar. |
-| `market_statistics` | Canlı il, sektör, OSB, güncellik, sahiplenme ve doğrulama istatistiklerini döndürür. |
-| `rfq_status` | Gönderilen B2B teklif talebinin durumunu ve tedarikçi yanıtını yetkili sorgulamayla döndürür. |
-| `firma_verify` | Bir firmanın doğrulama seviyesini, DNS TXT / `.well-known` hedeflerini ve güven kanıtlarını salt-okunur inceler. |
+| **`firma_request_quote`** | Tek firmaya (`slug`) veya karşılaştırılan 1–3 firmaya (`slugs`) B2B teklif talebi gönderir (**`userApproved: true` zorunludur**). |
+| `firma_get_quote_status` | Gönderilen B2B teklif talebinin teslim ve tedarikçi yanıt durumunu sorgular. |
+| `firma_get_statistics` | Canlı il, sektör, OSB, güncellik, sahiplenme ve doğrulama istatistiklerini döndürür. |
+| `firma_delete_company` | `claimToken` veya sahip/admin oturumu ile kaydı siler. |
 
 ---
 
