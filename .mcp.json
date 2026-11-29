@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "firmanex": {
+      "type": "http",
+      "url": "https://www.firmanex.com.tr/api/mcp"
+    }
+  }
+}

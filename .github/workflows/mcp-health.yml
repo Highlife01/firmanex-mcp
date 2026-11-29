@@ -1,0 +1,31 @@
+name: MCP Health & Protocol Compliance
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  mcp-live-health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+      - run: npm ci
+      - name: Validate Official MCP Registry server.json schema
+        run: node -e "const fs = require('node:fs'); const root = JSON.parse(fs.readFileSync('server.json','utf8')); const pkg = JSON.parse(fs.readFileSync('packages/mcp/server.json','utf8')); if (root.version !== pkg.version || root.name !== pkg.name) throw new Error('server.json drift');"
+      - name: Verify stdio MCP unit tests (packages/mcp)
+        run: npm --workspace=packages/mcp run test
+      - name: Verify Hugging Face Space Python wrapper unit tests
+        run: python3 -m unittest packages/hf-space/test_mcp_client.py
+      - name: Run live Streamable HTTP MCP, Discovery, Annotations & Security probe
+        run: node scripts/check-mcp-health.mjs
+      - name: Run @modelcontextprotocol/inspector CLI live check
+        run: npx -y @modelcontextprotocol/inspector --cli https://www.firmanex.com.tr/api/mcp --transport http --method tools/list > /dev/null

@@ -1,0 +1,22 @@
+name: firmanex
+type: remote
+dynamic:
+  tools: true
+meta:
+  category: business
+  tags:
+    - b2b
+    - suppliers
+    - turkey
+    - directory
+    - nace
+    - remote
+about:
+  title: FirmaNex
+  description: Turkish B2B company directory, supplier discovery, automated website registration, ownership verification, and approval-gated RFQ tools.
+  icon: https://www.firmanex.com.tr/icon.svg
+remote:
+  transport_type: streamable-http
+  url: https://www.firmanex.com.tr/api/mcp
+source:
+  project: https://github.com/Highlife01/firmanex-mcp

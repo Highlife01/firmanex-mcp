@@ -1,0 +1,17 @@
+# Smithery MCP Server Configuration (https://smithery.ai/docs/config#smitheryyaml)
+startCommand:
+  type: "http"
+  configSchema:
+    type: "object"
+    properties:
+      endpointUrl:
+        type: "string"
+        title: "FirmaNex MCP Endpoint URL"
+        description: "Streamable HTTP MCP server endpoint for FirmaNex B2B Directory."
+        default: "https://www.firmanex.com.tr/api/mcp"
+      authToken:
+        type: "string"
+        title: "Bearer Auth Token (Optional)"
+        description: "Optional OAuth 2.1 or Firebase Bearer token for authenticated company updates and ownership claims."
+exampleConfig:
+  endpointUrl: "https://www.firmanex.com.tr/api/mcp"

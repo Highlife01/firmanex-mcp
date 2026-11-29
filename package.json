@@ -1,0 +1,23 @@
+{
+  "name": "firmanex-mcp-config",
+  "version": "0.3.2",
+  "private": true,
+  "description": "FirmaNex Public MCP Server Bridge, Client Configurations, and MCP Directory Manifests",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Highlife01/firmanex-mcp.git"
+  },
+  "homepage": "https://www.firmanex.com.tr/entegrasyon",
+  "license": "MIT",
+  "workspaces": [
+    "packages/mcp"
+  ],
+  "scripts": {
+    "build": "npm --workspace=packages/mcp run build",
+    "test": "npm --workspace=packages/mcp run test",
+    "health:mcp": "node scripts/check-mcp-health.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

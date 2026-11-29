@@ -1,0 +1,68 @@
+{
+  "name": "firmanex-mcp",
+  "version": "0.3.2",
+  "description": "FirmaNex MCP Server — AI ajanlarıyla Türkiye B2B firma arama ve kullanıcı talebiyle firma ilanı yayınlama",
+  "mcpName": "io.github.Highlife01/firmanex",
+  "type": "module",
+  "bin": {
+    "firmanex-mcp": "dist/index.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist/index.js",
+    "dist/api.js",
+    "README.md",
+    "server.json"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "firmanex",
+    "company-registration",
+    "business-listing",
+    "supplier-discovery",
+    "b2b-directory",
+    "ai-agent",
+    "business-directory",
+    "turkiye",
+    "claude-code",
+    "gemini-cli",
+    "codex",
+    "cursor"
+  ],
+  "license": "MIT",
+  "author": "FirmaNex",
+  "homepage": "https://www.firmanex.com.tr/entegrasyon",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Highlife01/firmanex-mcp.git",
+    "directory": "packages/mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/Highlife01/firmanex-mcp/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "test": "tsx --test src/api.test.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}

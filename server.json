@@ -1,0 +1,41 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Highlife01/firmanex",
+  "title": "FirmaNex",
+  "description": "Türkiye B2B firma keşfi, karşılaştırma ve talep üzerine profil kaydı için MCP sunucusu.",
+  "repository": {
+    "url": "https://github.com/Highlife01/firmanex-mcp",
+    "source": "github",
+    "subfolder": "packages/mcp"
+  },
+  "websiteUrl": "https://www.firmanex.com.tr/entegrasyon",
+  "version": "0.3.2",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "firmanex-mcp",
+      "version": "0.3.2",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "FIRMANEX_API_URL",
+          "description": "FirmaNex API adresi (varsayılan https://www.firmanex.com.tr)",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "FIRMANEX_AUTH_TOKEN",
+          "description": "İsteğe bağlı OAuth 2.1 veya Firebase Bearer erişim anahtarı (yetkili kayıt, güncelleme ve doğrulama için)",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://www.firmanex.com.tr/api/mcp"
+    }
+  ]
+}

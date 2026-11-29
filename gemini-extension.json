@@ -1,0 +1,28 @@
+{
+  "name": "firmanex",
+  "version": "0.3.2",
+  "description": "FirmaNex Türkiye B2B firma keşfi, otomatik URL analiziyle firma kaydı, alan adı sahiplik doğrulama ve onaylı teklif talebi (26 MCP aracı).",
+  "mcpServers": {
+    "firmanex": {
+      "command": "npx",
+      "args": ["-y", "firmanex-mcp"],
+      "env": {
+        "FIRMANEX_API_URL": "${FIRMANEX_API_URL}",
+        "FIRMANEX_AUTH_TOKEN": "${FIRMANEX_AUTH_TOKEN}"
+      }
+    }
+  },
+  "settings": [
+    {
+      "name": "FirmaNex API URL",
+      "description": "FirmaNex API sunucu adresi (varsayılan: https://www.firmanex.com.tr)",
+      "env": "FIRMANEX_API_URL"
+    },
+    {
+      "name": "FirmaNex Auth Token (İsteğe Bağlı)",
+      "description": "Yetkili firma güncelleme, sahiplenme ve doğrulama için isteğe bağlı OAuth/Bearer anahtarı.",
+      "env": "FIRMANEX_AUTH_TOKEN",
+      "sensitive": true
+    }
+  ]
+}
