@@ -10,7 +10,7 @@ from typing import Any
 
 DEFAULT_API_URL = os.environ.get("FIRMANEX_API_URL", "https://www.firmanex.com.tr").rstrip("/")
 REQUEST_TIMEOUT_SECONDS = 20.0
-USER_AGENT = "firmanex-hf-space/0.3.2"
+USER_AGENT = "firmanex-hf-space/0.3.3"
 
 
 def call_firmanex_mcp(

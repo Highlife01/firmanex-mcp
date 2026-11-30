@@ -1,7 +1,7 @@
 {
   "name": "firmanex",
-  "version": "0.3.2",
-  "description": "FirmaNex Türkiye B2B firma keşfi, otomatik URL analiziyle firma kaydı, alan adı sahiplik doğrulama ve onaylı teklif talebi (26 MCP aracı).",
+  "version": "0.3.3",
+  "description": "FirmaNex Türkiye B2B firma keşfi, otomatik URL analiziyle firma kaydı, alan adı sahiplik doğrulama ve onaylı teklif talebi (17 birleşik MCP aracı + prompts).",
   "mcpServers": {
     "firmanex": {
       "command": "npx",
