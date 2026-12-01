@@ -17,6 +17,9 @@
     "test": "npm --workspace=packages/mcp run test",
     "health:mcp": "node scripts/check-mcp-health.mjs"
   },
+  "overrides": {
+    "cross-spawn": "^7.1.0"
+  },
   "engines": {
     "node": ">=20"
   }

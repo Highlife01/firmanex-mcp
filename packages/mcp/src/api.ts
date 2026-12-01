@@ -94,3 +94,66 @@ export function assertRegistrationResponse(data: unknown): asserts data is Regis
     throw new Error("FirmaNex API kayıt bilgilerini döndürmedi. Yeniden göndermeden önce rehberde kaydı kontrol edin.");
   }
 }
+
+export const REGISTRATION_DECLINED_MSG =
+  "Kullanıcı işlemi onaylamadı (userApproved: false).";
+
+export const BULK_REGISTRATION_APPROVAL_MSG =
+  "Kullanıcı onayı zorunludur: Toplu firma kaydı başlatmadan önce kullanıcıya eklenecek firma listesini gösterip açık onay (userApproved: true) alın.";
+
+export function assertFirmaRegisterApproval(args: {
+  companies?: unknown;
+  userApproved?: unknown;
+}): void {
+  if (args.userApproved === false) {
+    throw new Error(REGISTRATION_DECLINED_MSG);
+  }
+  if (Array.isArray(args.companies) && args.companies.length > 0 && args.userApproved !== true) {
+    throw new Error(BULK_REGISTRATION_APPROVAL_MSG);
+  }
+}
+
+export interface RemoteMcpCallResult {
+  [key: string]: unknown;
+  content: Array<{ type: "text"; text: string } | Record<string, unknown>>;
+  isError?: boolean;
+  structuredContent?: Record<string, unknown>;
+  _meta?: Record<string, unknown>;
+}
+
+/**
+ * Preserves the full remote MCP CallToolResult (`content[]`, `isError`, `structuredContent`, `_meta`)
+ * across the stdio bridge so remote tool errors and rich responses are never flattened into success.
+ */
+export function normalizeRemoteToolResult(
+  toolName: string,
+  rpc: {
+    result?: unknown;
+    error?: { message?: string };
+  },
+): RemoteMcpCallResult {
+  if (rpc.error) {
+    throw new Error(rpc.error.message ?? `MCP aracı başarısız: ${toolName}`);
+  }
+  const rawResult = isRecord(rpc.result) ? rpc.result : {};
+  const rawContent = Array.isArray(rawResult.content)
+    ? rawResult.content.filter((item): item is Record<string, unknown> => isRecord(item))
+    : [];
+
+  const content =
+    rawContent.length > 0
+      ? rawContent
+      : [{ type: "text" as const, text: JSON.stringify(rawResult, null, 2) }];
+
+  const out: RemoteMcpCallResult = { content };
+  if (typeof rawResult.isError === "boolean") {
+    out.isError = rawResult.isError;
+  }
+  if (isRecord(rawResult.structuredContent)) {
+    out.structuredContent = rawResult.structuredContent;
+  }
+  if (isRecord(rawResult._meta)) {
+    out._meta = rawResult._meta;
+  }
+  return out;
+}

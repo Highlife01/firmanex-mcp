@@ -2,7 +2,13 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { assertRegistrationResponse, requestApi } from "./api.js";
+import {
+  REGISTRATION_DECLINED_MSG,
+  assertFirmaRegisterApproval,
+  assertRegistrationResponse,
+  normalizeRemoteToolResult,
+  requestApi,
+} from "./api.js";
 
 const API_URL = (
   process.env.FIRMANEX_API_URL ||
@@ -29,15 +35,14 @@ async function callRemoteMcpTool(name: string, args: Record<string, unknown>) {
       params: { name, arguments: args },
     }),
   })) as {
-    result?: { content?: Array<{ type: string; text: string }> };
+    result?: unknown;
     error?: { message?: string };
   };
-  if (rpc.error) {
-    throw new Error(rpc.error.message ?? `MCP aracı başarısız: ${name}`);
-  }
-  const text = rpc.result?.content?.[0]?.text;
-  return {
-    content: [{ type: "text" as const, text: text ?? JSON.stringify(rpc.result ?? {}, null, 2) }],
+  return normalizeRemoteToolResult(name, rpc) as {
+    content: Array<{ type: "text"; text: string }>;
+    isError?: boolean;
+    structuredContent?: Record<string, unknown>;
+    _meta?: Record<string, unknown>;
   };
 }
 
@@ -417,17 +422,22 @@ server.registerTool(
       companies: z.array(z.record(z.string(), z.unknown())).min(1).max(10).optional(),
       skipDuplicates: z.boolean().optional(),
       draftOnly: z.boolean().optional(),
-      userApproved: z.boolean().optional(),
+      userApproved: z
+        .boolean()
+        .refine((v) => v !== false, { message: REGISTRATION_DECLINED_MSG })
+        .optional(),
     },
     annotations: WRITE_APPROVAL_ANNOTATIONS,
   },
   async (args) => {
+    assertFirmaRegisterApproval(args);
     if (Array.isArray(args.companies) && args.companies.length > 0) {
       return callRemoteMcpTool("firma_register", args);
     }
-    const { companies: _ignored, skipDuplicates: _skip, ...singleArgs } = args;
+    const { companies: _ignored, skipDuplicates: _skip, userApproved: _approved, ...singleArgs } = args;
     void _ignored;
     void _skip;
+    void _approved;
     return handleSingleCompanyRegistration(singleArgs);
   },
 );

@@ -3,7 +3,12 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { assertRegistrationResponse, normalizeApiBaseUrl, requestApi } from "./api.js";
+import {
+  assertRegistrationResponse,
+  normalizeApiBaseUrl,
+  normalizeRemoteToolResult,
+  requestApi,
+} from "./api.js";
 
 test("MCP API uses bounded requests and never follows redirects with credentials", async () => {
   let request: RequestInit | undefined;
@@ -347,6 +352,94 @@ test("MCP stdio server declares all 17 unified firma_* tools with complete boole
       idempotentHint: true,
       openWorldHint: true,
     });
+  } finally {
+    await client.close();
+    await transport.close();
+  }
+});
+
+test("MCP stdio bridge rejects firma_register with userApproved=false and preserves remote isError + structuredContent + multi-part content", async () => {
+  const resultNormalized = normalizeRemoteToolResult("firma_search", {
+    result: {
+      isError: true,
+      content: [
+        { type: "text", text: "İlk hata mesajı" },
+        { type: "text", text: "İkinci detay satırı" },
+      ],
+      structuredContent: { ok: false, code: "REMOTE_TOOL_ERROR" },
+    },
+  });
+  assert.equal(resultNormalized.isError, true);
+  assert.equal(resultNormalized.content.length, 2);
+  assert.deepEqual(resultNormalized.structuredContent, { ok: false, code: "REMOTE_TOOL_ERROR" });
+
+  const baseUrl = "https://registry.test";
+  const fixture = `
+    globalThis.fetch = async (url, init = {}) => {
+      const target = String(url);
+      if (target === "${baseUrl}/api/companies") {
+        return Response.json({ ok: false, error: "must not reach POST /api/companies" }, { status: 500 });
+      }
+      if (target === "${baseUrl}/api/mcp") {
+        const rpc = JSON.parse(String(init.body || "{}"));
+        return Response.json({
+          jsonrpc: "2.0",
+          id: rpc.id,
+          result: {
+            isError: true,
+            content: [
+              { type: "text", text: "Remote validation error block 1" },
+              { type: "text", text: "Remote validation error block 2" },
+            ],
+            structuredContent: { ok: false, reason: "BAD_FILTER" },
+          },
+        });
+      }
+      return Response.json({ error: "unexpected" }, { status: 404 });
+    };
+  `;
+
+  const client = new Client({ name: "stdio-parity-test", version: "1.0.0" });
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [
+      "--import",
+      "tsx",
+      "--import",
+      `data:text/javascript,${encodeURIComponent(fixture)}`,
+      fileURLToPath(new URL("./index.ts", import.meta.url)),
+    ],
+    env: {
+      ...Object.fromEntries(
+        Object.entries(process.env).filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string",
+        ),
+      ),
+      FIRMANEX_API_URL: baseUrl,
+    },
+  });
+
+  try {
+    await client.connect(transport);
+
+    const declinedRegister = await client.callTool({
+      name: "firma_register",
+      arguments: {
+        name: "Onaysız Test Firma A.Ş.",
+        description: "Kullanıcı onay vermeden kayıt edilmemeli.",
+        userApproved: false,
+      },
+    });
+    assert.equal(declinedRegister.isError, true);
+    assert.ok(JSON.stringify(declinedRegister.content).includes("userApproved: false"));
+
+    const remoteErr = await client.callTool({
+      name: "firma_get_statistics",
+      arguments: { city: "istanbul" },
+    });
+    assert.equal(remoteErr.isError, true);
+    assert.equal(remoteErr.content.length, 2);
+    assert.deepEqual(remoteErr.structuredContent, { ok: false, reason: "BAD_FILTER" });
   } finally {
     await client.close();
     await transport.close();
