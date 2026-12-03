@@ -16,7 +16,7 @@ FirmaNex, Türkiye genelindeki B2B firmalarını yapay zekâ çağına taşıyan
 | Yapay Zeka Aracı | MCP Desteği | CLI / HTTP Desteği | En Hızlı Tarayıcısız Bağlantı Yolu |
 | --- | --- | --- | --- |
 | **Cursor** | ✅ Uzak HTTP / `mcp-remote` | ✅ Terminal | `url: "https://www.firmanex.com.tr/api/mcp"` |
-| **Antigravity** | ✅ Stdio / Uzak HTTP | ✅ Terminal / Tool | `https://www.firmanex.com.tr/api/mcp` veya yerel `packages/mcp/dist/index.js` |
+| **Antigravity** | ✅ Stdio / Uzak HTTP | ✅ Terminal / Tool | `https://www.firmanex.com.tr/api/mcp` veya `npx -y firmanex-mcp` |
 | **Cline (VS Code)** | ✅ Uzak HTTP / Stdio | ✅ Terminal | `https://www.firmanex.com.tr/api/mcp` veya `mcp-remote` |
 | **Claude Code** | ✅ Uzak HTTP (`--transport http`) | ✅ Terminal | `claude mcp add --transport http firmanex https://www.firmanex.com.tr/api/mcp` |
 | **Claude Desktop** | ✅ `mcp-remote` / Stdio | ❌ Yok | `npx -y mcp-remote https://www.firmanex.com.tr/api/mcp` |
@@ -59,14 +59,14 @@ FirmaNex, Türkiye genelindeki B2B firmalarını yapay zekâ çağına taşıyan
 
 ### B. Antigravity
 
-Antigravity agent yapılandırmanıza MCP sunucusunu ekleyin:
+Antigravity agent yapılandırmanıza yayınlı stdio MCP sunucusunu ekleyin:
 
 ```json
 {
   "mcp_servers": {
     "firmanex": {
-      "command": "node",
-      "args": ["packages/mcp/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "firmanex-mcp"],
       "env": {
         "FIRMANEX_API_URL": "https://www.firmanex.com.tr"
       }
@@ -75,10 +75,8 @@ Antigravity agent yapılandırmanıza MCP sunucusunu ekleyin:
 }
 ```
 
-Veya Antigravity terminal aracı ile CLI üzerinden:
-```bash
-node packages/cli/dist/index.js register --website https://orneksirket.com.tr --json
-```
+Veya doğrudan uzak HTTP endpoint'ini kullanın:
+`https://www.firmanex.com.tr/api/mcp`
 
 ---
 
@@ -90,8 +88,8 @@ Cline ayarlarından MCP sekmesini açın veya `cline_mcp_settings.json` dosyası
 {
   "mcpServers": {
     "firmanex": {
-      "command": "node",
-      "args": ["<PROJE_MUTLAK_YOLU>/packages/mcp/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "firmanex-mcp"],
       "env": {
         "FIRMANEX_API_URL": "https://www.firmanex.com.tr"
       },
@@ -114,8 +112,8 @@ claude mcp add --transport http firmanex https://www.firmanex.com.tr/api/mcp
 # Alternatif 1: Yayımlı mcp-remote köprüsü ile
 claude mcp add firmanex -- npx -y mcp-remote https://www.firmanex.com.tr/api/mcp
 
-# Alternatif 2: Monorepo içi yerel stdio (firmanex-mcp henüz npmjs.org'da yayında değil)
-claude mcp add firmanex -- node ./packages/mcp/dist/index.js
+# Alternatif 2: Yayımlı firmanex-mcp stdio paketi ile
+claude mcp add firmanex -- npx -y firmanex-mcp
 ```
 
 **Claude Desktop:**
@@ -143,12 +141,8 @@ Manus otonom bir tarayıcı ve bash sandbox ortamında çalıştığı için tar
      -H "Content-Type: application/json" \
      -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
    ```
-2. **Monorepo CLI veya Doğrudan REST API Çağrısı:**
+2. **Doğrudan REST API Çağrısı:**
    ```bash
-   # Monorepo içinden CLI (firmanex paketi npmjs.org'da henüz yayınlanmamıştır):
-   npm run cli -- register --website https://hedef-firma.com.tr --json
-
-   # Doğrudan HTTP POST:
    curl -X POST https://www.firmanex.com.tr/api/companies \
      -H "Content-Type: application/json" \
      -d '{"website": "https://hedef-firma.com.tr", "source": "API"}'
@@ -160,21 +154,24 @@ Manus otonom bir tarayıcı ve bash sandbox ortamında çalıştığı için tar
 
 ### Yöntem 1: Sadece Web Sitesi ile (Yapay Zeka Otomatik Çıkarımı)
 
-Web sitesi URL'si verildiğinde FirmaNex web sitesini HTTP/HTTPS üzerinden tarar, HTML/meta etiketlerini ayrıştırır, sektörünü, şehrini, ilçesini, iletişim bilgilerini ve sunduğu ürün/hizmetleri tespit ederek profili **doğrudan CANLIYA alır (`PUBLISHED`)**.
+Web sitesi URL'si verildiğinde FirmaNex web sitesini HTTP/HTTPS üzerinden tarar, HTML/meta etiketlerini ayrıştırır, sektörünü, şehrini, ilçesini, iletişim bilgilerini ve sunduğu ürün/hizmetleri tespit ederek profili oluşturur. Mükerrer kontrolü (`firma_check_duplicate`) ve kullanıcı onayı (`userApproved: true`) sonrasında `firma_register` çağrılır.
 
 **MCP ile:**
 ```json
 {
   "name": "firma_register",
   "arguments": {
-    "website": "https://kazimbufe.com.tr"
+    "website": "https://kazimbufe.com.tr",
+    "userApproved": true
   }
 }
 ```
 
-**CLI ile (monorepo):**
+**REST API ile:**
 ```bash
-npm run cli -- register --website https://kazimbufe.com.tr
+curl -X POST https://www.firmanex.com.tr/api/companies \
+  -H "Content-Type: application/json" \
+  -d '{"website": "https://kazimbufe.com.tr", "source": "API"}'
 ```
 
 ---
@@ -192,29 +189,34 @@ Firma web sitesi olmasa veya eksik olsa bile ajanın doğrudan yapılandırılm�
     "description": "Otomotiv ve savunma sanayiine yönelik CNC 5 eksen fason talaşlı imalat, kalıp ve prototip üretimi.",
     "city": "Adana",
     "district": "Seyhan",
-    "sector": "makine-sanayi",
+    "sector": "makine-ve-endustriyel-ekipman",
     "services": ["5 Eksen CNC Freze", "Fason Talaşlı İmalat", "Kalıp Üretimi"],
     "businessTypes": ["URETICI", "HIZMET_SAGLAYICI"],
     "address": "Büyükdikili Mah. Küçük Sanayi Sitesi 12. Blok No:4, Seyhan / Adana",
     "phone": "+90 322 345 67 89",
-    "email": "iletisim@adanahassistorna.com.tr"
+    "email": "iletisim@adanahassistorna.com.tr",
+    "userApproved": true
   }
 }
 ```
 
-**CLI ile (monorepo):**
+**REST API ile:**
 ```bash
-npm run cli -- register \
-  --name "Adana Hassas Torna Ltd. Şti." \
-  --description "Otomotiv ve savunma sanayiine yönelik CNC 5 eksen fason talaşlı imalat, kalıp ve prototip üretimi." \
-  --city "Adana" \
-  --district "Seyhan" \
-  --sector "makine-sanayi" \
-  --services "5 Eksen CNC Freze,Fason Talaşlı İmalat,Kalıp Üretimi" \
-  --business-type "URETICI,HIZMET_SAGLAYICI" \
-  --address "Büyükdikili Mah. Küçük Sanayi Sitesi 12. Blok No:4, Seyhan / Adana" \
-  --phone "+90 322 345 67 89" \
-  --email "iletisim@adanahassistorna.com.tr"
+curl -X POST https://www.firmanex.com.tr/api/companies \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Adana Hassas Torna Ltd. Şti.",
+    "description": "Otomotiv ve savunma sanayiine yönelik CNC 5 eksen fason talaşlı imalat, kalıp ve prototip üretimi.",
+    "city": "Adana",
+    "district": "Seyhan",
+    "sector": "makine-ve-endustriyel-ekipman",
+    "services": ["5 Eksen CNC Freze", "Fason Talaşlı İmalat", "Kalıp Üretimi"],
+    "businessTypes": ["URETICI", "HIZMET_SAGLAYICI"],
+    "address": "Büyükdikili Mah. Küçük Sanayi Sitesi 12. Blok No:4, Seyhan / Adana",
+    "phone": "+90 322 345 67 89",
+    "email": "iletisim@adanahassistorna.com.tr",
+    "source": "API"
+  }'
 ```
 
 ---
@@ -224,16 +226,16 @@ npm run cli -- register \
 ### 🔒 KEP Adresleri Kuralı
 > **UYARI:** `.kep.tr` uzantılı adresler (örn. `sirket@hs01.kep.tr`) standart e-posta protokolü üzerinden posta alamaz veya gönderemez. Bu nedenle **KEP adresleri hiçbir koşulda firmanın birincil e-posta adresi olarak kabul edilmez.**
 > 
-> Hem CLI hem de MCP katmanında `.kep.tr` adresleri otomatik olarak filtrelenir ve veritabanına yazılmaz. Firmaların yalnızca standart kurumsal e-postaları (örn. `info@firma.com`, `iletisim@firma.com.tr`) kabul edilir.
+> Hem REST API hem de MCP katmanında `.kep.tr` adresleri otomatik olarak filtrelenir ve veritabanına yazılmaz. Firmaların yalnızca standart kurumsal e-postaları (örn. `info@firma.com`, `iletisim@firma.com.tr`) kabul edilir.
 
 ### 🌐 Canlı Yayın vs Taslak
-- Varsayılan olarak eklenen firmalar **doğrudan canlıya (`PUBLISHED`)** alınır ve arama sonuçlarında, şehir/sektör sayfalarında hemen listelenir.
+- Varsayılan olarak eklenen ve yayın eşiğini karşılayan firmalar **doğrudan canlıya (`PUBLISHED`)** alınır ve arama sonuçlarında, şehir/sektör sayfalarında listelenir.
 - Eğer onay bekleyen taslak olarak bırakmak isterseniz:
   - MCP: `"draftOnly": true`
-  - CLI: `--draft` bayrağını kullanın.
+  - REST API: `"draftOnly": true` parametresini kullanın.
 
 ### 🔑 Claim Token ve Rozet Linki
-Her firma oluşturulduğunda sistem benzersiz bir `claimToken` üretir. Firma sahibi bu token ile `https://www.firmanex.com.tr/firma/<slug>/sahiplen` sayfasından firma profilini tek tıkla kendi üzerine alabilir ve bilgilerini güncelleyebilir.
+Her firma oluşturulduğunda sistem benzersiz bir `claimToken` üretir. Firma sahibi bu token ile `https://www.firmanex.com.tr/dogrula/<slug>?token=<claimToken>` veya `https://www.firmanex.com.tr/panel?claim=<slug>#sahiplen` sayfasından firma profilini kendi üzerine alabilir ve bilgilerini güncelleyebilir.
 
 ---
 

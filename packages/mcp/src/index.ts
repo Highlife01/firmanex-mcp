@@ -141,9 +141,18 @@ server.registerTool(
       return callRemoteMcpTool("firma_search", { ...args, mode: "osb" });
     }
     if (mode === "ai") {
+      const safeAiLimit =
+        typeof args.limit === "number" ? Math.min(Math.max(1, Math.floor(args.limit)), 50) : undefined;
       const data = await callApi("/v1/ai/search", {
         method: "POST",
-        body: JSON.stringify({ ...args, query: args.query ?? args.q }),
+        body: JSON.stringify({
+          query: args.query ?? args.q ?? args.product,
+          city: args.city,
+          district: args.district,
+          sector: args.sector,
+          verifiedOnly: args.verifiedOnly,
+          limit: safeAiLimit,
+        }),
       });
       return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
     }
@@ -466,7 +475,7 @@ server.registerTool(
     inputSchema: {
       slug: z.string(),
       claimToken: z.string().optional(),
-      method: z.enum(["dns-txt", "well-known", "email-domain", "claim-code"]),
+      method: z.enum(["dns-txt", "well-known", "html-file", "html-meta", "email-domain", "claim-code"]),
       email: z.string().optional(),
     },
     annotations: WRITE_IDEMPOTENT_OPEN_ANNOTATIONS,
