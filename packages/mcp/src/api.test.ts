@@ -445,3 +445,76 @@ test("MCP stdio bridge rejects firma_register with userApproved=false and preser
     await transport.close();
   }
 });
+
+test("MCP stdio server exposes 2 prompts, ignores unexpanded ${...} env placeholders, and forwards 10-language AI search fields", async () => {
+  const fixture = `
+    globalThis.fetch = async (url, init = {}) => {
+      const target = String(url);
+      const auth = new Headers(init.headers).get("authorization");
+      if (auth) {
+        return Response.json({ error: "Unexpanded placeholder token must not be sent: " + auth }, { status: 401 });
+      }
+      if (target === "https://www.firmanex.com.tr/v1/ai/search") {
+        const body = JSON.parse(String(init.body || "{}"));
+        return Response.json({ ok: true, echoed: body });
+      }
+      return Response.json({ error: "unexpected " + target }, { status: 404 });
+    };
+  `;
+
+  const client = new Client({ name: "prompts-and-env-test", version: "1.0.0" });
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [
+      "--import",
+      "tsx",
+      "--import",
+      `data:text/javascript,${encodeURIComponent(fixture)}`,
+      fileURLToPath(new URL("./index.ts", import.meta.url)),
+    ],
+    env: {
+      ...Object.fromEntries(
+        Object.entries(process.env).filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string",
+        ),
+      ),
+      FIRMANEX_API_URL: "${FIRMANEX_API_URL}",
+      FIRMANEX_AUTH_TOKEN: "${FIRMANEX_AUTH_TOKEN}",
+    },
+  });
+
+  try {
+    await client.connect(transport);
+    const prompts = await client.listPrompts();
+    assert.equal(prompts.prompts.length, 2);
+    assert.ok(prompts.prompts.some((p) => p.name === "find_verified_turkish_supplier"));
+    assert.ok(prompts.prompts.some((p) => p.name === "register_company_safely"));
+
+    const promptMsg = await client.getPrompt({
+      name: "register_company_safely",
+      arguments: { website: "https://ornek.com.tr" },
+    });
+    assert.ok(JSON.stringify(promptMsg.messages).includes("firma_check_duplicate"));
+
+    const aiRes = await client.callTool({
+      name: "firma_search",
+      arguments: {
+        mode: "ai",
+        query: "ihracatçı",
+        product: "kırmızı mercimek",
+        businessType: "IHRACATCI",
+        lang: "de",
+        city: "mersin",
+      },
+    });
+    assert.notEqual(aiRes.isError, true);
+    const aiJson = JSON.parse((aiRes.content[0] as { text: string }).text);
+    assert.equal(aiJson.echoed.query, "ihracatçı");
+    assert.equal(aiJson.echoed.product, "kırmızı mercimek");
+    assert.equal(aiJson.echoed.businessType, "IHRACATCI");
+    assert.equal(aiJson.echoed.lang, "de");
+  } finally {
+    await client.close();
+    await transport.close();
+  }
+});

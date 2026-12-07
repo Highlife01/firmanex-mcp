@@ -117,6 +117,37 @@ class HuggingFaceSpaceTests(unittest.TestCase):
             ["README.md", "app.py", "mcp_client.py", "requirements.txt"],
         )
 
+    def test_publish_hf_dataset_uploads_open_b2b_taxonomy_dataset(self) -> None:
+        calls: list[tuple[str, dict[str, object]]] = []
+
+        class FakeHfApi:
+            def __init__(self, token: str):
+                calls.append(("init", {"token": token}))
+
+            def create_repo(self, **kwargs):
+                calls.append(("create_repo", kwargs))
+
+            def upload_folder(self, **kwargs):
+                calls.append(("upload_folder", kwargs))
+
+        ds_dir = SPACE_DIR / "dataset"
+        self.assertTrue((ds_dir / "README.md").exists())
+        self.assertTrue((ds_dir / "categories.jsonl").exists())
+        self.assertTrue((ds_dir / "business_types.jsonl").exists())
+        self.assertTrue((ds_dir / "provinces_and_osb.jsonl").exists())
+
+        url = deploy_hf.publish_hf_dataset(
+            repo_id="highlife01/firmanex-b2b-taxonomy",
+            token="hf_test_token_123",
+            api_factory=FakeHfApi,
+            dataset_dir=ds_dir,
+        )
+        self.assertEqual(url, "https://huggingface.co/datasets/highlife01/firmanex-b2b-taxonomy")
+        self.assertEqual(calls[1][0], "create_repo")
+        self.assertEqual(calls[1][1]["repo_type"], "dataset")
+        self.assertEqual(calls[2][0], "upload_folder")
+        self.assertEqual(calls[2][1]["allow_patterns"], ["README.md", "*.jsonl"])
+
     def test_new_discovery_and_extraction_wrappers(self) -> None:
         with self.assertRaises(ValueError):
             mcp_client.check_company_duplicate()

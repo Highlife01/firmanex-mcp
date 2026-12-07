@@ -10,19 +10,26 @@ import {
   requestApi,
 } from "./api.js";
 
+function cleanEnvValue(raw: string | undefined): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || /^\$\{[^}]*\}$/.test(trimmed)) return undefined;
+  return trimmed;
+}
+
 const API_URL = (
-  process.env.FIRMANEX_API_URL ||
-  process.env.FIRMAAI_API_URL ||
+  cleanEnvValue(process.env.FIRMANEX_API_URL) ||
+  cleanEnvValue(process.env.FIRMAAI_API_URL) ||
   "https://www.firmanex.com.tr"
 ).replace(/\/$/, "");
 
 async function callApi(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
-  const authToken = process.env.FIRMANEX_AUTH_TOKEN?.trim();
+  const authToken = cleanEnvValue(process.env.FIRMANEX_AUTH_TOKEN);
   if (authToken && !headers.has("authorization")) {
     headers.set("Authorization", `Bearer ${authToken}`);
   }
-  return requestApi(API_URL, path, { ...init, headers }, { userAgent: "firmanex-mcp/0.3.3" });
+  return requestApi(API_URL, path, { ...init, headers }, { userAgent: "firmanex-mcp/0.3.4" });
 }
 
 async function callRemoteMcpTool(name: string, args: Record<string, unknown>) {
@@ -49,7 +56,7 @@ async function callRemoteMcpTool(name: string, args: Record<string, unknown>) {
 const server = new McpServer(
   {
     name: "firmanex-mcp",
-    version: "0.3.3",
+    version: "0.3.4",
   },
   {
     instructions:
@@ -129,7 +136,7 @@ server.registerTool(
       district: z.string().optional().describe("İlçe adı"),
       sector: z.string().optional().describe("Kategori/sektör slug veya adı"),
       businessType: z.string().optional().describe("Faaliyet türü (URETICI, IHRACATCI, ITHALATCI, HIZMET_SAGLAYICI)"),
-      lang: z.enum(["tr", "en", "ar"]).optional(),
+      lang: z.enum(["tr", "en", "de", "fr", "ar", "ru", "es", "pl", "it", "zh"]).optional(),
       verifiedOnly: z.boolean().optional().describe("Yalnızca doğrulanmış firmalar"),
       limit: z.number().int().min(1).max(100).optional(),
     },
@@ -146,10 +153,13 @@ server.registerTool(
       const data = await callApi("/v1/ai/search", {
         method: "POST",
         body: JSON.stringify({
-          query: args.query ?? args.q ?? args.product,
+          query: args.query ?? args.q,
+          product: args.product,
+          businessType: args.businessType,
           city: args.city,
           district: args.district,
           sector: args.sector,
+          lang: args.lang,
           verifiedOnly: args.verifiedOnly,
           limit: safeAiLimit,
         }),
@@ -181,7 +191,7 @@ server.registerTool(
     inputSchema: {
       requirement: z.string().min(4).describe("Doğal dilde ürün/hizmet ihtiyacı"),
       city: z.string().optional(),
-      lang: z.enum(["tr", "en", "ar"]).optional(),
+      lang: z.enum(["tr", "en", "de", "fr", "ar", "ru", "es", "pl", "it", "zh"]).optional(),
       limit: z.number().int().min(1).max(30).optional(),
     },
     annotations: READ_ONLY_ANNOTATIONS,
@@ -254,7 +264,7 @@ server.registerTool(
     annotations: READ_ONLY_ANNOTATIONS,
   },
   async ({ slug, includeVerification, includeCategories, lang }) => {
-    if (includeVerification || includeCategories) {
+    if (includeVerification || includeCategories || lang) {
       return callRemoteMcpTool("firma_get_profile", { slug, includeVerification, includeCategories, lang });
     }
     const data = await callApi(`/api/companies/${encodeURIComponent(slug)}`);
@@ -300,10 +310,13 @@ server.registerTool(
     annotations: WRITE_NON_IDEMPOTENT_CLOSED_ANNOTATIONS,
   },
   async ({ companyIdOrSlug, ...body }) => {
+    const headers: Record<string, string> = {};
+    if (body.claimToken) headers["x-claim-token"] = body.claimToken;
     const data = await callApi(
       `/v1/companies/${encodeURIComponent(companyIdOrSlug)}/category-proposals`,
       {
         method: "POST",
+        headers,
         body: JSON.stringify({ ...body, source: "MCP" }),
       },
     );
@@ -481,8 +494,11 @@ server.registerTool(
     annotations: WRITE_IDEMPOTENT_OPEN_ANNOTATIONS,
   },
   async ({ slug, claimToken, method, email }) => {
+    const headers: Record<string, string> = {};
+    if (claimToken) headers["x-claim-token"] = claimToken;
     const data = await callApi(`/api/companies/${encodeURIComponent(slug)}/verify`, {
       method: "POST",
+      headers,
       body: JSON.stringify({ claimToken, method, email }),
     });
     return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
@@ -635,6 +651,57 @@ server.registerTool(
     annotations: READ_ONLY_ANNOTATIONS,
   },
   async (args) => callRemoteMcpTool("firma_get_statistics", args),
+);
+
+server.registerPrompt(
+  "find_verified_turkish_supplier",
+  {
+    title: "Find & Compare Verified Turkish Suppliers",
+    description:
+      "Search Turkish B2B suppliers across 81 provinces and 40 sectors, filter by verified domain/email ownership, and compare finalists side by side.",
+    argsSchema: {
+      requirement: z.string().describe("Product, sector, or service need (any of 10 supported languages)"),
+      city: z.string().optional().describe("Optional Turkish province filter (e.g. Istanbul, Mersin, Bursa)"),
+    },
+  },
+  ({ requirement, city }) => ({
+    description:
+      "Search Turkish B2B suppliers across 81 provinces and 40 sectors, filter by verified domain/email ownership, and compare finalists side by side.",
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: `Search FirmaNex for verified Turkish B2B suppliers matching "${requirement}"${city ? ` in ${city}` : ""}. Prioritize DOMAIN_VERIFIED and EMAIL_VERIFIED profiles and provide comparison matrix.`,
+        },
+      },
+    ],
+  }),
+);
+
+server.registerPrompt(
+  "register_company_safely",
+  {
+    title: "Safely Extract & Register Company on FirmaNex",
+    description:
+      "Follow mandatory FirmaNex onboarding order: 1) firma_check_duplicate -> 2) firma_extract_from_url -> 3) confirm details with user -> 4) firma_register.",
+    argsSchema: {
+      website: z.string().describe("Official company website URL"),
+    },
+  },
+  ({ website }) => ({
+    description:
+      "Follow mandatory FirmaNex onboarding order: 1) firma_check_duplicate -> 2) firma_extract_from_url -> 3) confirm details with user -> 4) firma_register.",
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: `Safely onboard "${website}" onto FirmaNex: run firma_check_duplicate first, preview via firma_extract_from_url, ask user confirmation, then call firma_register.`,
+        },
+      },
+    ],
+  }),
 );
 
 const MCP_RESOURCES = [

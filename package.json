@@ -1,6 +1,6 @@
 {
   "name": "firmanex-mcp-config",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "description": "FirmaNex Public MCP Server Bridge, Client Configurations, and MCP Directory Manifests",
   "repository": {

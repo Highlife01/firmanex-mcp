@@ -57,9 +57,9 @@ gemini extensions install https://github.com/Highlife01/firmanex-mcp
 
 ## Repository Contents (MCP-Only)
 
-- `packages/mcp` — Stdio MCP server package (`firmanex-mcp@0.3.3`) + Official MCP Registry `server.json`
+- `packages/mcp` — Stdio MCP server package (`firmanex-mcp@0.3.4`) + Official MCP Registry `server.json`
 - `packages/docker-mcp/server.yaml` — Docker MCP Catalog remote Streamable HTTP manifest
-- `packages/hf-space` — Hugging Face Gradio MCP Space (`highlife01/firmanexmcp`)
+- `packages/hf-space` — Hugging Face Gradio MCP Space (`highlife01/firmanexmcp`) & Open Türkiye B2B Taxonomy Dataset (`highlife01/firmanex-b2b-taxonomy`)
 - `.cursor-plugin/` & `.cursor/mcp.json` — Cursor Marketplace plugin & MCP config
 - `.mcp.json` — Claude Code / MCP client remote config
 - `gemini-extension.json` — Gemini CLI Extension manifest

@@ -14,6 +14,21 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Wait for firmanex-mcp target version on npm registry
+        run: |
+          TARGET_VER=$(node -p "require('./packages/mcp/server.json').packages[0].version")
+          echo "Waiting up to 180s for firmanex-mcp@${TARGET_VER} on registry.npmjs.org..."
+          for i in $(seq 1 36); do
+            if npm view "firmanex-mcp@${TARGET_VER}" version >/dev/null 2>&1; then
+              echo "Confirmed firmanex-mcp@${TARGET_VER} is live on npm."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Warning: firmanex-mcp@${TARGET_VER} did not appear on npm within 180s; proceeding with mcp-publisher."
       - name: Install mcp-publisher CLI
         run: |
           curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar -xz mcp-publisher
@@ -24,12 +39,12 @@ jobs:
         run: |
           mcp-publisher login github-oidc
           mcp-publisher publish
-      - name: Sync Hugging Face Space (if HF_TOKEN secret is set)
+      - name: Sync Hugging Face Space & Open Dataset (if HF_TOKEN secret is set)
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           if [ -z "${HF_TOKEN:-}" ]; then
-            echo "HF_TOKEN secret not configured; skipping Hugging Face Space sync."
+            echo "HF_TOKEN secret not configured; skipping Hugging Face Space & Dataset sync."
             exit 0
           fi
           python3 -m pip install --quiet huggingface_hub

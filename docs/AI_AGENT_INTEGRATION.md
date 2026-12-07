@@ -6,8 +6,9 @@ FirmaNex, Türkiye genelindeki B2B firmalarını yapay zekâ çağına taşıyan
 > **Canlı Uzak MCP, Resmi Registry & NPM Paket Durumu:**
 > - **Canlı Uzak Streamable HTTP MCP (17 Birleşik Araç + ChatGPT Apps SDK Widgets + OAuth 2.1):** `https://www.firmanex.com.tr/api/mcp` (keşif: `https://www.firmanex.com.tr/.well-known/mcp.json`)
 > - **Resmi MCP Registry:** `io.github.Highlife01/firmanex` (`https://registry.modelcontextprotocol.io`)
-> - **NPM Paketleri:** CLI `firmanex` (`0.2.1`) ve stdio MCP `firmanex-mcp` (`npx -y firmanex-mcp`, `0.3.1` yayında / monorepo hedefi `0.3.3`).
-> - **Hugging Face MCP Space:** `https://huggingface.co/spaces/highlife01/firmanexmcp` (`https://highlife01-firmanexmcp.hf.space/gradio_api/mcp/sse`).
+> - **NPM Paketleri:** CLI `firmanex` (`0.2.2`) ve stdio MCP `firmanex-mcp` (`npx -y firmanex-mcp`, `0.3.4`).
+> - **Resmi Hugging Face MCP Space:** `https://huggingface.co/spaces/highlife01/firmanexmcp` (`https://highlife01-firmanexmcp.hf.space/gradio_api/mcp/sse`).
+> - **Resmi Hugging Face Açık B2B Veri Seti (CC-BY-4.0):** `https://huggingface.co/datasets/highlife01/firmanex-b2b-taxonomy` (birincil canlı JSON/JSONL API: `https://www.firmanex.com.tr/api/datasets/b2b-taxonomy`).
 
 ---
 

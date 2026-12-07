@@ -22,7 +22,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Publish firmanex-mcp
-        run: npm publish --workspace=packages/mcp --provenance --access public
+      - name: Publish firmanex-mcp if version not yet on npm
+        run: |
+          MCP_VER=$(node -p "require('./packages/mcp/package.json').version")
+          if npm view "firmanex-mcp@${MCP_VER}" version >/dev/null 2>&1; then
+            echo "firmanex-mcp@${MCP_VER} is already published on npm; skipping."
+          else
+            npm publish --workspace=packages/mcp --provenance --access public
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

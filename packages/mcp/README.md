@@ -9,11 +9,14 @@ Varsayılan Sunucu: `https://www.firmanex.com.tr` · Canlı Uzak MCP: `https://w
 
 ### Ajanlar için firma ilanı gönderme
 
-Uzak MCP sunucusunu ajanın MCP ayarlarına ekleyin. Kullanıcı bir firmayı rehbere eklemenizi istediğinde `firma_extract_from_url` ile web sitesi bilgilerini önizleyin, firma bilgilerini doğrulayın ve `firma_register` aracını kullanın. Bu araç varsayılan olarak kaydı doğrudan `PUBLISHED` durumunda yayınlar; taslak için `firma_create_draft` veya `draftOnly: true` kullanın. Bilgi uydurmayın ve kullanıcı istemeden üçüncü taraf adına kayıt oluşturmayın. Başarılı yanıttaki `profileUrl` ve `claimUrl` bağlantılarını kullanıcıya iletin.
+Uzak MCP sunucusunu ajanın MCP ayarlarına ekleyin. Kullanıcı bir firmayı rehbere eklemenizi istediğinde:
+1. Önce `firma_check_duplicate` ile alan adı, telefon veya unvan+şehir üzerinden mükerrer kontrolü yapın,
+2. `firma_extract_from_url` ile veritabanına yazmadan web sitesi bilgilerini önizleyin,
+3. Kullanıcı onayını aldıktan sonra `firma_register` (`userApproved: true`) aracını çağırın. Kurumsal web sitesi + ulaşılabilir telefon veya e-posta varsa kayıt doğrudan `PUBLISHED` yayınlanır; aksi durumda veya `draftOnly: true` verildiğinde `PENDING_VERIFICATION` taslağı oluşturulur. Doğrulanamayan bilgi uydurmayın ve kullanıcı istemeden üçüncü taraf adına kayıt oluşturmayın. Başarılı yanıttaki `profileUrl` ve `claimUrl` bağlantılarını kullanıcıya iletin.
 
 MCP sunucusu ve kayıt akışı makine tarafından okunabilir olarak da ilan edilir: `https://www.firmanex.com.tr/.well-known/mcp.json` ve `https://www.firmanex.com.tr/llms.txt`.
 
-> **Yayın Durumu:** `firmanex-mcp` paketi [npmjs.org](https://www.npmjs.com/package/firmanex-mcp) üzerinde **yayındadır** (`npx -y firmanex-mcp`), CLI paketi [`firmanex`](https://www.npmjs.com/package/firmanex) da **yayındadır** (`npx -y firmanex`). Kurulum gerektirmeyen canlı **Streamable HTTP MCP** uç noktası (`https://www.firmanex.com.tr/api/mcp`) ve **Hugging Face Gradio MCP Space** ([`highlife01/firmanexmcp`](https://huggingface.co/spaces/highlife01/firmanexmcp) · SSE: `https://highlife01-firmanexmcp.hf.space/gradio_api/mcp/sse`) de aktiftir.
+> **Yayın Durumu:** `firmanex-mcp` paketi [npmjs.org](https://www.npmjs.com/package/firmanex-mcp) üzerinde **yayındadır** (`npx -y firmanex-mcp`), CLI paketi [`firmanex`](https://www.npmjs.com/package/firmanex) da **yayındadır** (`npx -y firmanex`). Kurulum gerektirmeyen canlı **Streamable HTTP MCP** uç noktası (`https://www.firmanex.com.tr/api/mcp`), resmi **Hugging Face Gradio MCP Space** ([`highlife01/firmanexmcp`](https://huggingface.co/spaces/highlife01/firmanexmcp) · SSE: `https://highlife01-firmanexmcp.hf.space/gradio_api/mcp/sse`) ve resmi **Hugging Face Türkiye B2B Açık Veri Seti** ([`highlife01/firmanex-b2b-taxonomy`](https://huggingface.co/datasets/highlife01/firmanex-b2b-taxonomy)) aktiftir.
 
 ---
 
@@ -151,13 +154,14 @@ claude mcp add --transport sse firmanex-hf https://highlife01-firmanexmcp.hf.spa
 
 ## 💡 Yapay Zekadan Firma Ekleme Örnekleri
 
-### Örnek 1: Sadece Web Sitesi ile (Otomatik Çıkarım & Canlı Yayın)
+### Örnek 1: Sadece Web Sitesi ile (Mükerrer Kontrolü + Önizleme Sonrası Canlı Yayın)
 ```json
 {
-  "website": "https://ornekcelikdovme.com.tr"
+  "website": "https://ornekcelikdovme.com.tr",
+  "userApproved": true
 }
 ```
-*Yapay zeka siteyi tarar, başlığı, hakkımızda metnini, hizmetleri, iletişim bilgilerini ve şehri bulup doğrudan `PUBLISHED` olarak rehbere ekler.*
+*Yapay zeka siteyi tarar, başlığı, hakkımızda metnini, hizmetleri, iletişim bilgilerini ve şehri bulup ulaşılabilir telefon veya e-posta mevcutsa doğrudan `PUBLISHED` olarak rehbere ekler.*
 
 ### Örnek 2: Manuel Parametrelerle Firma Ekleme
 ```json
@@ -166,11 +170,12 @@ claude mcp add --transport sse firmanex-hf https://highlife01-firmanexmcp.hf.spa
   "description": "Adana ve çevre illere yüksek hassasiyetli fiber lazer kesim, abkant büküm ve fason metal işleme hizmetleri sunmaktayız.",
   "city": "Adana",
   "district": "Seyhan",
-  "sector": "makine-sanayi",
+  "sector": "makine-ve-ekipman",
   "services": ["Fiber Lazer Kesim", "Abkant Büküm", "Fason İmalat"],
   "businessTypes": ["URETICI", "HIZMET_SAGLAYICI"],
   "phone": "+90 322 123 45 67",
-  "email": "info@cukurovalazer.com.tr"
+  "email": "info@cukurovalazer.com.tr",
+  "userApproved": true
 }
 ```
 
