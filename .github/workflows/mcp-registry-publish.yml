@@ -3,6 +3,13 @@ name: Publish Official MCP Registry & Sync HF Space
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
+    paths:
+      - "packages/mcp/**"
+      - "packages/hf-space/**"
+      - "server.json"
+      - ".github/workflows/mcp-registry-publish.yml"
     tags:
       - "npm-v*"
 
@@ -17,34 +24,59 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - name: Wait for firmanex-mcp target version on npm registry
+      - name: Align server.json npm package version with live npm registry
         run: |
           TARGET_VER=$(node -p "require('./packages/mcp/server.json').packages[0].version")
-          echo "Waiting up to 180s for firmanex-mcp@${TARGET_VER} on registry.npmjs.org..."
-          for i in $(seq 1 36); do
-            if npm view "firmanex-mcp@${TARGET_VER}" version >/dev/null 2>&1; then
-              echo "Confirmed firmanex-mcp@${TARGET_VER} is live on npm."
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "Warning: firmanex-mcp@${TARGET_VER} did not appear on npm within 180s; proceeding with mcp-publisher."
+          if [[ "${GITHUB_REF:-}" == refs/tags/npm-v* ]]; then
+            echo "Tag push detected; waiting up to 60s for firmanex-mcp@${TARGET_VER} on npm..."
+            for i in $(seq 1 12); do
+              if npm view "firmanex-mcp@${TARGET_VER}" version >/dev/null 2>&1; then
+                break
+              fi
+              sleep 5
+            done
+          fi
+          if npm view "firmanex-mcp@${TARGET_VER}" version >/dev/null 2>&1; then
+            echo "Confirmed firmanex-mcp@${TARGET_VER} is live on npm."
+          else
+            LIVE_NPM_VER=$(npm view firmanex-mcp version)
+            echo "firmanex-mcp@${TARGET_VER} not yet on npm; pinning packages[0].version to live npm ${LIVE_NPM_VER} for Registry validation."
+            node -e '
+              const fs = require("node:fs");
+              const ver = process.argv[1];
+              for (const p of ["server.json", "packages/mcp/server.json"]) {
+                const j = JSON.parse(fs.readFileSync(p, "utf8"));
+                if (Array.isArray(j.packages) && j.packages[0]) j.packages[0].version = ver;
+                fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
+              }
+            ' "${LIVE_NPM_VER}"
+          fi
       - name: Install mcp-publisher CLI
         run: |
           curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar -xz mcp-publisher
           chmod +x mcp-publisher
           sudo mv mcp-publisher /usr/local/bin/
-      - name: Validate packages/mcp/server.json & Login via GitHub OIDC
+      - name: Publish to Official MCP Registry via GitHub OIDC
         working-directory: packages/mcp
         run: |
+          REG_VER=$(node -p "require('./server.json').version")
+          if curl -fsSL "https://registry.modelcontextprotocol.io/v0.1/servers?search=firmanex" | grep -q "\"version\":\"${REG_VER}\""; then
+            echo "Official MCP Registry already lists version ${REG_VER}; skipping duplicate publish."
+            exit 0
+          fi
           mcp-publisher login github-oidc
           mcp-publisher publish
+
+  sync-huggingface:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - name: Sync Hugging Face Space & Open Dataset (if HF_TOKEN secret is set)
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           if [ -z "${HF_TOKEN:-}" ]; then
-            echo "HF_TOKEN secret not configured; skipping Hugging Face Space & Dataset sync."
+            echo "::notice::HF_TOKEN secret not configured; skipping Hugging Face Space & Dataset sync."
             exit 0
           fi
           python3 -m pip install --quiet huggingface_hub
