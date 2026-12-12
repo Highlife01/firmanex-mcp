@@ -190,7 +190,7 @@ Firma web sitesi olmasa veya eksik olsa bile ajanın doğrudan yapılandırılm�
     "description": "Otomotiv ve savunma sanayiine yönelik CNC 5 eksen fason talaşlı imalat, kalıp ve prototip üretimi.",
     "city": "Adana",
     "district": "Seyhan",
-    "sector": "makine-ve-endustriyel-ekipman",
+    "sector": "makine-ve-ekipman",
     "services": ["5 Eksen CNC Freze", "Fason Talaşlı İmalat", "Kalıp Üretimi"],
     "businessTypes": ["URETICI", "HIZMET_SAGLAYICI"],
     "address": "Büyükdikili Mah. Küçük Sanayi Sitesi 12. Blok No:4, Seyhan / Adana",
@@ -210,7 +210,7 @@ curl -X POST https://www.firmanex.com.tr/api/companies \
     "description": "Otomotiv ve savunma sanayiine yönelik CNC 5 eksen fason talaşlı imalat, kalıp ve prototip üretimi.",
     "city": "Adana",
     "district": "Seyhan",
-    "sector": "makine-ve-endustriyel-ekipman",
+    "sector": "makine-ve-ekipman",
     "services": ["5 Eksen CNC Freze", "Fason Talaşlı İmalat", "Kalıp Üretimi"],
     "businessTypes": ["URETICI", "HIZMET_SAGLAYICI"],
     "address": "Büyükdikili Mah. Küçük Sanayi Sitesi 12. Blok No:4, Seyhan / Adana",
@@ -236,7 +236,7 @@ curl -X POST https://www.firmanex.com.tr/api/companies \
   - REST API: `"draftOnly": true` parametresini kullanın.
 
 ### 🔑 Claim Token ve Rozet Linki
-Her firma oluşturulduğunda sistem benzersiz bir `claimToken` üretir. Firma sahibi bu token ile `https://www.firmanex.com.tr/dogrula/<slug>?token=<claimToken>` veya `https://www.firmanex.com.tr/panel?claim=<slug>#sahiplen` sayfasından firma profilini kendi üzerine alabilir ve bilgilerini güncelleyebilir.
+Her firma oluşturulduğunda sistem benzersiz bir `claimToken` üretir ve doğrulama bağlantısını firma yetkilisine iletir. Firma sahibi `https://www.firmanex.com.tr/dogrula/<slug>` sayfasından veya kurumsal hesabı ile `/panel` üzerinden firma profilini kendi üzerine alıp doğrulayabilir.
 
 ---
 
@@ -299,9 +299,9 @@ curl -X POST https://www.firmanex.com.tr/v1/ai/search \
 2. **Kullanıcı Onayıyla Teklif İsteme (`userApproved: true` zorunludur):**
 ```json
 {
-  "name": "firma_request_batch_quote",
+  "name": "firma_request_quote",
   "arguments": {
-    "slugs": ["anadolu-otomasyon-as", "adana-hassas-torna"],
+    "slug": "anadolu-otomasyon-as",
     "requesterName": "Ali Kaya",
     "requesterEmail": "ali@sirket.com.tr",
     "message": "Karşılaştırma sonucunda CNC fason parça üretimi için teklif talep ediyoruz.",

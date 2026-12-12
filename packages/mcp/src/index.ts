@@ -3,6 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import {
+  FirmaNexApiError,
   REGISTRATION_DECLINED_MSG,
   assertFirmaRegisterApproval,
   assertRegistrationResponse,
@@ -372,14 +373,7 @@ async function handleSingleCompanyRegistration(args: Record<string, unknown>) {
     delete args.email;
   }
 
-  const data = (await callApi("/api/companies", {
-    method: "POST",
-    body: JSON.stringify({
-      ...args,
-      autoExtract: args.autoExtract ?? Boolean(args.website && (!args.name || !args.description)),
-      source: "MCP",
-    }),
-  })) as {
+  let data: {
     company?: {
       slug: string;
       name: string;
@@ -392,6 +386,41 @@ async function handleSingleCompanyRegistration(args: Record<string, unknown>) {
     profileUrl?: string;
     claimUrl?: string;
   };
+  try {
+    data = (await callApi("/api/companies", {
+      method: "POST",
+      body: JSON.stringify({
+        ...args,
+        autoExtract: args.autoExtract ?? Boolean(args.website && (!args.name || !args.description)),
+        source: "MCP",
+      }),
+    })) as typeof data;
+  } catch (error) {
+    if (error instanceof FirmaNexApiError && error.status === 409 && error.payload) {
+      return {
+        isError: true as const,
+        structuredContent: {
+          error: error.message,
+          status: error.status,
+          ...(Array.isArray(error.payload.matches) ? { matches: error.payload.matches } : {}),
+        },
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(
+              {
+                error: error.message,
+                ...(Array.isArray(error.payload.matches) ? { matches: error.payload.matches } : {}),
+              },
+              null,
+              2,
+            ),
+          },
+        ],
+      };
+    }
+    throw error;
+  }
 
   assertRegistrationResponse(data);
   const c = data.company;

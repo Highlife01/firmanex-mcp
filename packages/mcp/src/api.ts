@@ -13,6 +13,18 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+export class FirmaNexApiError extends Error {
+  readonly status: number;
+  readonly payload: Record<string, unknown> | null;
+
+  constructor(message: string, status: number, payload: Record<string, unknown> | null = null) {
+    super(message);
+    this.name = "FirmaNexApiError";
+    this.status = status;
+    this.payload = payload;
+  }
+}
+
 export async function requestApi<T = Record<string, unknown>>(
   baseUrl: string,
   path: string,
@@ -68,7 +80,7 @@ export async function requestApi<T = Record<string, unknown>>(
       isRecord(data) && typeof data.error === "string"
         ? data.error
         : rpcErrMsg ?? `API hatası: HTTP ${response.status}`;
-    throw new Error(redact(rawMsg));
+    throw new FirmaNexApiError(redact(rawMsg), response.status, isRecord(data) ? data : null);
   }
   if (!isRecord(data)) throw new Error("FirmaNex API beklenen nesne yanıtını döndürmedi.");
   return data as T;
