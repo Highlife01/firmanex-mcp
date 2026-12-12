@@ -518,3 +518,58 @@ test("MCP stdio server exposes 2 prompts, ignores unexpanded ${...} env placehol
     await transport.close();
   }
 });
+
+test("MCP stdio firma_register preserves HTTP 409 structured duplicate matches", async () => {
+  const fixture = `
+    globalThis.fetch = async (url) => {
+      if (String(url) === "https://www.firmanex.com.tr/api/companies") {
+        return Response.json(
+          {
+            error: "Bu firma zaten dizinde kayıtlı.",
+            code: "DUPLICATE_COMPANY",
+            matches: [{ slug: "angstrom", name: "Angstrom", profileUrl: "https://www.firmanex.com.tr/firma/angstrom" }],
+          },
+          { status: 409 },
+        );
+      }
+      return Response.json({ error: "unexpected " + url }, { status: 404 });
+    };
+  `;
+  const client = new Client({ name: "dup-409-test", version: "1.0.0" });
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [
+      "--import",
+      "tsx",
+      "--import",
+      `data:text/javascript,${encodeURIComponent(fixture)}`,
+      fileURLToPath(new URL("./index.ts", import.meta.url)),
+    ],
+    env: {
+      ...Object.fromEntries(
+        Object.entries(process.env).filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string",
+        ),
+      ),
+    },
+  });
+
+  try {
+    await client.connect(transport);
+    const res = await client.callTool({
+      name: "firma_register",
+      arguments: {
+        name: "Angstrom",
+        description: "Su arıtma sistemleri üretimi yapan şirket.",
+        userApproved: true,
+      },
+    });
+    assert.equal(res.isError, true);
+    assert.deepEqual((res.structuredContent as { matches?: unknown[] })?.matches, [
+      { slug: "angstrom", name: "Angstrom", profileUrl: "https://www.firmanex.com.tr/firma/angstrom" },
+    ]);
+  } finally {
+    await client.close();
+    await transport.close();
+  }
+});
