@@ -156,6 +156,7 @@ server.registerTool(
         body: JSON.stringify({
           query: args.query ?? args.q,
           product: args.product,
+          certificate: args.certificate,
           businessType: args.businessType,
           city: args.city,
           district: args.district,
@@ -260,7 +261,7 @@ server.registerTool(
       slug: z.string().min(1),
       includeVerification: z.boolean().optional(),
       includeCategories: z.boolean().optional(),
-      lang: z.enum(["tr", "en", "ar"]).optional(),
+      lang: z.enum(["tr", "en", "ar", "de", "fr", "es", "ru", "pl", "it", "zh"]).optional(),
     },
     annotations: READ_ONLY_ANNOTATIONS,
   },
@@ -565,6 +566,10 @@ server.registerTool(
       moq: z.string().optional(),
       leadTimeDays: z.number().int().optional(),
       capacityNotes: z.string().optional(),
+      hideNaceAdvisory: z.boolean().optional(),
+      hidePublicPhone: z.boolean().optional(),
+      hidePublicEmail: z.boolean().optional(),
+      suggestedCategory: z.string().optional(),
     },
     annotations: WRITE_IDEMPOTENT_CLOSED_ANNOTATIONS,
   },
@@ -598,6 +603,8 @@ server.registerTool(
       budgetRange: z.string().optional(),
       qualityStandard: z.string().optional(),
       contactPreference: z.enum(["EMAIL", "PHONE", "WHATSAPP", "PANEL"]).optional(),
+      attachmentName: z.string().optional(),
+      attachmentUrl: z.string().optional(),
       message: z.string().min(10),
       requirement: z.string().optional(),
       userApproved: z.boolean().refine((v) => v === true, { message: USER_APPROVAL_MSG }),
@@ -641,7 +648,8 @@ server.registerTool(
   async ({ slug, claimToken }) => {
     const headers: Record<string, string> = {};
     if (claimToken) headers["x-claim-token"] = claimToken;
-    if (process.env.FIRMANEX_ADMIN_KEY) headers["x-admin-key"] = process.env.FIRMANEX_ADMIN_KEY;
+    const adminKey = cleanEnvValue(process.env.FIRMANEX_ADMIN_KEY);
+    if (adminKey) headers["x-admin-key"] = adminKey;
     const data = await callApi(`/api/companies/${encodeURIComponent(slug)}`, {
       method: "DELETE",
       headers,

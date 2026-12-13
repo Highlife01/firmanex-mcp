@@ -4,18 +4,6 @@ from __future__ import annotations
 
 import gradio as gr
 
-try:
-    import spaces  # type: ignore[import-not-found]
-except ImportError:
-    class _SpacesShim:
-        @staticmethod
-        def GPU(fn=None, **_kwargs):
-            if fn is None:
-                return lambda f: f
-            return fn
-
-    spaces = _SpacesShim()
-
 from mcp_client import (
     check_company_duplicate,
     compare_suppliers,
@@ -32,9 +20,8 @@ from mcp_client import (
 )
 
 
-@spaces.GPU(duration=10)
 def check_firmanex_runtime(note: str = "ping") -> str:
-    """Verify live FirmaNex B2B MCP runtime connectivity on Hugging Face ZeroGPU.
+    """Verify live FirmaNex B2B MCP runtime connectivity.
 
     Args:
         note: Optional diagnostic ping label.
@@ -191,7 +178,7 @@ def build_demo() -> gr.TabbedInterface:
                 fn=check_firmanex_runtime,
                 inputs=[gr.Textbox(value="ping", label="Diagnostic Label")],
                 outputs=gr.Code(language="json", label="Runtime Status"),
-                description="ZeroGPU-compatible healthcheck verifying live FirmaNex MCP backend connectivity.",
+                description="CPU-safe HTTP healthcheck verifying live FirmaNex MCP backend connectivity.",
             ),
         ],
         tab_names=[
