@@ -46,6 +46,11 @@ def build_demo() -> gr.TabbedInterface:
                         value="",
                         label="Business Type",
                     ),
+                    gr.Dropdown(
+                        choices=["tr", "en", "ar", "de", "fr", "ru", "es", "it", "pl", "zh"],
+                        value="tr",
+                        label="Language",
+                    ),
                     gr.Checkbox(value=False, label="Verified Only"),
                     gr.Slider(minimum=1, maximum=50, value=10, step=1, label="Limit"),
                 ],
@@ -66,7 +71,11 @@ def build_demo() -> gr.TabbedInterface:
                         value="",
                         label="Business Type",
                     ),
-                    gr.Dropdown(choices=["tr", "en", "ar"], value="tr", label="Language"),
+                    gr.Dropdown(
+                        choices=["tr", "en", "ar", "de", "fr", "ru", "es", "it", "pl", "zh"],
+                        value="tr",
+                        label="Language",
+                    ),
                     gr.Checkbox(value=False, label="Verified Only"),
                     gr.Slider(minimum=1, maximum=50, value=10, step=1, label="Limit"),
                 ],
@@ -82,6 +91,11 @@ def build_demo() -> gr.TabbedInterface:
                         placeholder="e.g. Bursa'da ISO 9001 belgeli CNC fason imalat üreticisi arıyorum",
                     ),
                     gr.Textbox(value="", label="Preferred City", placeholder="bursa"),
+                    gr.Dropdown(
+                        choices=["tr", "en", "ar", "de", "fr", "ru", "es", "it", "pl", "zh"],
+                        value="tr",
+                        label="Language",
+                    ),
                     gr.Slider(minimum=1, maximum=30, value=8, step=1, label="Limit"),
                 ],
                 outputs=gr.Code(language="json", label="Organic AI Matches"),
@@ -115,7 +129,14 @@ def build_demo() -> gr.TabbedInterface:
             ),
             gr.Interface(
                 fn=get_company_profile,
-                inputs=[gr.Textbox(value="", label="Company Slug", placeholder="structiva")],
+                inputs=[
+                    gr.Textbox(value="", label="Company Slug", placeholder="structiva"),
+                    gr.Dropdown(
+                        choices=["tr", "en", "ar", "de", "fr", "ru", "es", "it", "pl", "zh"],
+                        value="tr",
+                        label="Language",
+                    ),
+                ],
                 outputs=gr.Code(language="json", label="Company Profile"),
                 description="Retrieve full public B2B corporate metadata for a FirmaNex profile (firma_get_profile).",
             ),

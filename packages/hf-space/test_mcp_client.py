@@ -167,7 +167,9 @@ class HuggingFaceSpaceTests(unittest.TestCase):
             mcp_client.check_company_duplicate(website="https://www.structiva.com.tr")
             mcp_client.extract_company_from_url("https://www.structiva.com.tr")
             mcp_client.list_company_categories(lang="en", depth=1, include_counts=True, limit=25)
-            mcp_client.search_companies_directory(q="structiva", city="adana")
+            mcp_client.search_companies_directory(q="structiva", city="adana", lang="de")
+            mcp_client.match_suppliers_ai("Bursa cnc fason imalat", city="bursa", lang="fr")
+            mcp_client.get_company_profile("structiva", lang="ru")
         finally:
             mcp_client.call_firmanex_mcp = original
 
@@ -178,8 +180,13 @@ class HuggingFaceSpaceTests(unittest.TestCase):
                 "firma_extract_from_url",
                 "firma_list_categories",
                 "firma_search",
+                "firma_match",
+                "firma_get_profile",
             ],
         )
+        self.assertEqual(captured[3][1]["lang"], "de")
+        self.assertEqual(captured[4][1]["lang"], "fr")
+        self.assertEqual(captured[5][1]["lang"], "ru")
 
 
 if __name__ == "__main__":

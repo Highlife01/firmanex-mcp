@@ -92,12 +92,16 @@ def call_firmanex_mcp(
     return json.dumps(rpc.get("result", rpc), indent=2, ensure_ascii=False)
 
 
+SUPPORTED_SEARCH_LANGUAGES = ("tr", "en", "ar", "de", "fr", "ru", "es", "it", "pl", "zh")
+
+
 def search_turkish_suppliers(
     query: str = "",
     city: str = "",
     sector: str = "",
     product: str = "",
     business_type: str = "",
+    lang: str = "tr",
     verified_only: bool = False,
     limit: int = 10,
 ) -> str:
@@ -109,6 +113,7 @@ def search_turkish_suppliers(
         sector: Main sector slug or name (e.g., makine-ve-ekipman).
         product: Specific product name (e.g., kirmizi mercimek, CNC torna).
         business_type: Commercial role filter (URETICI, IHRACATCI, ITHALATCI, HIZMET_SAGLAYICI).
+        lang: Search language code (tr, en, ar, de, fr, ru, es, it, pl, zh).
         verified_only: Restrict results to domain or corporate email verified companies.
         limit: Maximum number of results to return (1-50).
     """
@@ -121,6 +126,7 @@ def search_turkish_suppliers(
             "sector": sector.strip() or None,
             "product": product.strip() or None,
             "businessType": business_type.strip() or None,
+            "lang": lang if lang in SUPPORTED_SEARCH_LANGUAGES else "tr",
             "verifiedOnly": bool(verified_only),
             "limit": max(1, min(int(limit), 50)),
         },
@@ -130,6 +136,7 @@ def search_turkish_suppliers(
 def match_suppliers_ai(
     requirement: str,
     city: str = "",
+    lang: str = "tr",
     limit: int = 8,
 ) -> str:
     """Match a procurement requirement to Turkish suppliers purely by organic AI relevance.
@@ -137,6 +144,7 @@ def match_suppliers_ai(
     Args:
         requirement: Natural language description of needed products or manufacturing capability.
         city: Optional preferred Turkish city.
+        lang: Match language code (tr, en, ar, de, fr, ru, es, it, pl, zh).
         limit: Maximum number of matched suppliers (1-30).
     """
     if len(requirement.strip()) < 4:
@@ -146,6 +154,7 @@ def match_suppliers_ai(
         {
             "requirement": requirement.strip(),
             "city": city.strip() or None,
+            "lang": lang if lang in SUPPORTED_SEARCH_LANGUAGES else "tr",
             "limit": max(1, min(int(limit), 30)),
         },
     )
@@ -202,16 +211,20 @@ def search_osb_companies(
     )
 
 
-def get_company_profile(slug: str) -> str:
+def get_company_profile(slug: str, lang: str = "tr") -> str:
     """Fetch full public B2B corporate profile for a FirmaNex company slug.
 
     Args:
         slug: Company URL slug (e.g., limagrain-turkiye).
+        lang: Preferred translation language (tr, en, ar, de, fr, ru, es, it, pl, zh).
     """
     clean = slug.strip()
     if not clean:
         raise ValueError("Company slug is required.")
-    return call_firmanex_mcp("firma_get_profile", {"slug": clean})
+    return call_firmanex_mcp(
+        "firma_get_profile",
+        {"slug": clean, "lang": lang if lang in SUPPORTED_SEARCH_LANGUAGES else "tr"},
+    )
 
 
 def inspect_company_verification(slug: str) -> str:
@@ -306,7 +319,7 @@ def search_companies_directory(
             "product": product.strip() or None,
             "certificate": certificate.strip() or None,
             "businessType": business_type.strip() or None,
-            "lang": lang if lang in ("tr", "en", "ar") else "tr",
+            "lang": lang if lang in SUPPORTED_SEARCH_LANGUAGES else "tr",
             "verifiedOnly": bool(verified_only),
             "limit": max(1, min(int(limit), 50)),
         },
@@ -373,7 +386,7 @@ def list_company_categories(
     return call_firmanex_mcp(
         "firma_list_categories",
         {
-            "lang": lang if lang in ("tr", "en", "ar") else "tr",
+            "lang": lang if lang in SUPPORTED_SEARCH_LANGUAGES else "tr",
             "depth": max(1, min(int(depth), 4)),
             "includeCounts": bool(include_counts),
             "limit": max(1, min(int(limit), 200)),
