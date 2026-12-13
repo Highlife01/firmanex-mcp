@@ -71,7 +71,16 @@ def call_firmanex_mcp(
         message = err_obj.get("message") if isinstance(err_obj, dict) else str(err_obj)
         raise RuntimeError(f"FirmaNex MCP error: {message or 'Unknown error'}")
 
-    content = (rpc or {}).get("result", {}).get("content", [])
+    result_obj = (rpc or {}).get("result") or {}
+    content = result_obj.get("content", [])
+    if isinstance(result_obj, dict) and result_obj.get("isError"):
+        first_text = (
+            content[0].get("text", "")
+            if isinstance(content, list) and content and isinstance(content[0], dict)
+            else ""
+        )
+        raise RuntimeError(f"FirmaNex MCP tool error: {first_text or 'Tool execution failed'}")
+
     if isinstance(content, list) and content and isinstance(content[0], dict):
         text = content[0].get("text", "")
         if isinstance(text, str) and text.strip():
@@ -243,7 +252,7 @@ def get_market_statistics(
 
 
 def search_categories(query: str, limit: int = 15) -> str:
-    """Search across 40 main NACE-aligned sectors and 594+ subcategories.
+    """Search across 41 main NACE-aligned sectors and 603 subcategories.
 
     Args:
         query: Category, product, or NACE keyword (Turkish, English, or Arabic).

@@ -233,7 +233,7 @@ server.registerTool(
   {
     title: "Browse, Search & Inspect NACE Categories",
     description:
-      "40 ana sektör ve 594+ alt kategoriyi tek uçta sunar: listeleme, q ile çok dilli arama, tree=true ile 4 seviyeli ağaç, categorySlugOrId ile ilgili ürün/hizmet etiketleri, companyIdOrSlug ile firmanın atanmış kategorileri döner.",
+      "41 ana sektör ve 603 alt kategoriyi tek uçta sunar: listeleme, q ile çok dilli arama, tree=true ile 4 seviyeli ağaç, categorySlugOrId ile ilgili ürün/hizmet etiketleri, companyIdOrSlug ile firmanın atanmış kategorileri döner.",
     inputSchema: {
       q: z.string().optional().describe("Kategori arama sorgusu"),
       tree: z.boolean().optional().describe("true ise tam 4 seviyeli kategori ağacını döndürür"),
@@ -687,7 +687,7 @@ server.registerPrompt(
   {
     title: "Find & Compare Verified Turkish Suppliers",
     description:
-      "Search Turkish B2B suppliers across 81 provinces and 40 sectors, filter by verified domain/email ownership, and compare finalists side by side.",
+      "Search Turkish B2B suppliers across 81 provinces and 41 sectors, filter by verified domain/email ownership, and compare finalists side by side.",
     argsSchema: {
       requirement: z.string().describe("Product, sector, or service need (any of 10 supported languages)"),
       city: z.string().optional().describe("Optional Turkish province filter (e.g. Istanbul, Mersin, Bursa)"),
@@ -695,7 +695,7 @@ server.registerPrompt(
   },
   ({ requirement, city }) => ({
     description:
-      "Search Turkish B2B suppliers across 81 provinces and 40 sectors, filter by verified domain/email ownership, and compare finalists side by side.",
+      "Search Turkish B2B suppliers across 81 provinces and 41 sectors, filter by verified domain/email ownership, and compare finalists side by side.",
     messages: [
       {
         role: "user",
@@ -734,7 +734,7 @@ server.registerPrompt(
 );
 
 const MCP_RESOURCES = [
-  { key: "sectors", uri: "firma://sectors", title: "40 Ana Sektör Kataloğu" },
+  { key: "sectors", uri: "firma://sectors", title: "41 Ana Sektör Kataloğu" },
   { key: "categories", uri: "firma://categories", title: "Tam Kategori Taksonomisi" },
   { key: "business-types", uri: "firma://business-types", title: "20 Firma Faaliyet Türü" },
   { key: "cities", uri: "firma://cities", title: "81 İl Listesi" },

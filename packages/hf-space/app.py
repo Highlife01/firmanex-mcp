@@ -52,7 +52,7 @@ def build_demo() -> gr.TabbedInterface:
                 inputs=[
                     gr.Textbox(value="", label="Search Query", placeholder="e.g. Mersin kırmızı mercimek ihracatçısı"),
                     gr.Textbox(value="", label="City", placeholder="mersin, bursa, kocaeli, istanbul"),
-                    gr.Textbox(value="", label="Sector Slug", placeholder="gida-tarim-hayvancilik"),
+                    gr.Textbox(value="", label="Sector Slug", placeholder="gida-tarim-ve-hayvancilik"),
                     gr.Textbox(value="", label="Product", placeholder="kırmızı mercimek"),
                     gr.Dropdown(
                         choices=["", "URETICI", "IHRACATCI", "ITHALATCI", "HIZMET_SAGLAYICI"],
@@ -165,7 +165,7 @@ def build_demo() -> gr.TabbedInterface:
                     gr.Checkbox(value=True, label="Include OSB Zones"),
                 ],
                 outputs=gr.Code(language="json", label="Live Directory Statistics"),
-                description="Inspect real-time counts across 81 Turkish provinces, 40 sectors, and OSBs (firma_get_statistics).",
+                description="Inspect real-time counts across 81 Turkish provinces, 41 sectors, and OSBs (firma_get_statistics).",
             ),
             gr.Interface(
                 fn=search_categories,
@@ -174,7 +174,7 @@ def build_demo() -> gr.TabbedInterface:
                     gr.Slider(minimum=1, maximum=50, value=15, step=1, label="Limit"),
                 ],
                 outputs=gr.Code(language="json", label="Categories"),
-                description="Search 40 NACE-aligned sectors and 594+ B2B subcategories (firma_list_categories q).",
+                description="Search 41 NACE-aligned sectors and 603 B2B subcategories (firma_list_categories q).",
             ),
             gr.Interface(
                 fn=list_company_categories,

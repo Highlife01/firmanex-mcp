@@ -56,7 +56,7 @@ Bu depo, Türkiye'nin yapay zekâ uyumlu (AI-Native) B2B üretici, ihracatçı v
 
 | Yapılandırma (`config_name`) | Dosya | Kayıt Sayısı | Açıklama |
 | --- | --- | --- | --- |
-| `categories` | `categories.jsonl` | 634 (40 ana sektör + 594 alt uzmanlık) | Türkçe, İngilizce ve Arapça kategori adları, açıklamaları, danışma amaçlı NACE Rev.2 eşleşmeleri ve anahtar kelimeler. |
+| `categories` | `categories.jsonl` | 644 (41 ana sektör + 603 alt uzmanlık) | Türkçe, İngilizce ve Arapça kategori adları, açıklamaları, danışma amaçlı NACE Rev.2 eşleşmeleri ve anahtar kelimeler. |
 | `business_types` | `business_types.jsonl` | 20 | B2B ticari faaliyet rolleri (`URETICI`, `IHRACATCI`, `FASON_URETICI`, `YETKILI_DISTRIBUTOR` vb. — TR/EN/AR). |
 | `provinces_and_osb` | `provinces_and_osb.jsonl` | 143 (81 il + 62 OSB) | Türkiye'nin 81 ili (plaka kodu ve slug) ile başlıca Organize Sanayi Bölgeleri (GOSB, İOSB, OSTİM, İTOSB, NOSAB, ASO vb.). |
 

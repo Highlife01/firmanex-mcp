@@ -29,7 +29,7 @@ Bu Hugging Face Space, Türkiye'nin yapay zekâ uyumlu (AI-Native) B2B firma ke�
 ## Resmi FirmaNex Hugging Face Varlıkları
 
 - **Resmi Hugging Face MCP Space:** [`highlife01/firmanexmcp`](https://huggingface.co/spaces/highlife01/firmanexmcp) · SSE: `https://highlife01-firmanexmcp.hf.space/gradio_api/mcp/sse`
-- **Resmi Hugging Face Açık B2B Veri Seti (CC-BY-4.0):** [`highlife01/firmanex-b2b-taxonomy`](https://huggingface.co/datasets/highlife01/firmanex-b2b-taxonomy) (40 ana sektör, 594+ NACE uyumlu alt uzmanlık, 20 ticari rol, 81 il ve OSB sanayi bölgeleri)
+- **Resmi Hugging Face Açık B2B Veri Seti (CC-BY-4.0):** [`highlife01/firmanex-b2b-taxonomy`](https://huggingface.co/datasets/highlife01/firmanex-b2b-taxonomy) (41 ana sektör, 603 NACE uyumlu alt uzmanlık, 20 ticari rol, 81 il ve OSB sanayi bölgeleri)
 - **Canlı Uzak Streamable HTTP MCP Uç Noktası (`v0.3.4`):** `https://www.firmanex.com.tr/api/mcp`
 - **Resmi MCP Registry:** `io.github.Highlife01/firmanex` · **npm:** [`firmanex-mcp`](https://www.npmjs.com/package/firmanex-mcp) & [`firmanex`](https://www.npmjs.com/package/firmanex)
 
@@ -45,7 +45,7 @@ Bu Hugging Face Space, Türkiye'nin yapay zekâ uyumlu (AI-Native) B2B firma ke�
 - `extract_company_from_url`: Web sitesinden SSRF korumalı salt-okunur SEO/GEO önizlemesi çıkarımı (`firma_extract_from_url`)
 - `inspect_company_verification`: DNS TXT / `.well-known` sahiplik doğrulama hedefleri ve güven kanıtlarını inceleme (`firma_get_profile` `includeVerification=true`)
 - `get_market_statistics`: Canlı Türkiye il, sektör, OSB, güncellik ve doğrulama istatistiklerini sorgulama (`firma_get_statistics`)
-- `search_categories`: 40 ana sektör ve 594+ alt kategori içinde çok dilli arama (`firma_list_categories` `q`)
+- `search_categories`: 41 ana sektör ve 603 alt kategori içinde çok dilli arama (`firma_list_categories` `q`)
 - `list_company_categories`: NACE uyumlu sektör ve alt kategorileri listeleme (`firma_list_categories`)
 - `check_firmanex_runtime`: Hugging Face ZeroGPU çalışma zamanında FirmaNex canlı MCP/API bağlantısını doğrulayan sağlık kontrolü (`firma_get_statistics`)
 
