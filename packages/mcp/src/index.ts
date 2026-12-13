@@ -10,6 +10,7 @@ import {
   normalizeRemoteToolResult,
   requestApi,
 } from "./api.js";
+import { resolveStoredMcpAuthToken } from "./oauth-store.js";
 
 function cleanEnvValue(raw: string | undefined): string | undefined {
   if (typeof raw !== "string") return undefined;
@@ -26,7 +27,9 @@ const API_URL = (
 
 async function callApi(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
-  const authToken = cleanEnvValue(process.env.FIRMANEX_AUTH_TOKEN);
+  const authToken =
+    cleanEnvValue(process.env.FIRMANEX_AUTH_TOKEN) ||
+    (await resolveStoredMcpAuthToken(API_URL));
   if (authToken && !headers.has("authorization")) {
     headers.set("Authorization", `Bearer ${authToken}`);
   }
