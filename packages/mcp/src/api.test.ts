@@ -573,3 +573,35 @@ test("MCP stdio firma_register preserves HTTP 409 structured duplicate matches",
     await transport.close();
   }
 });
+
+test("assertRegistrationResponse accepts OAuth-redacted payloads without claim secrets", () => {
+  assert.doesNotThrow(() =>
+    assertRegistrationResponse({
+      company: {
+        slug: "oauth-firma",
+        name: "OAuth Firma A.Ş.",
+        cityName: "İstanbul",
+        sectorName: "Teknoloji",
+        status: "PENDING_VERIFICATION",
+        aiConfidence: 0.9,
+      },
+      profileUrl: "https://www.firmanex.com.tr/firma/oauth-firma",
+    }),
+  );
+  assert.throws(
+    () =>
+      assertRegistrationResponse({
+        company: {
+          slug: "oauth-firma",
+          name: "OAuth Firma A.Ş.",
+          cityName: "İstanbul",
+          sectorName: "Teknoloji",
+          status: "PENDING_VERIFICATION",
+          aiConfidence: 0.9,
+        },
+        profileUrl: "https://www.firmanex.com.tr/firma/oauth-firma",
+        claimToken: "partial-without-instructions",
+      }),
+    /kayıt bilgilerini/,
+  );
+});

@@ -89,20 +89,26 @@ export async function requestApi<T = Record<string, unknown>>(
 export interface RegistrationResponse {
   [key: string]: unknown;
   company: { slug: string; name: string; cityName: string; sectorName: string; status: string; aiConfidence: number | null };
-  claimToken: string;
-  verificationToken: string;
+  claimToken?: string;
+  verificationToken?: string;
   profileUrl: string;
-  claimUrl: string;
-  verificationInstructions: { dnsTxt: string; wellKnown: string; emailDomain: string };
+  claimUrl?: string;
+  verificationInstructions?: { dnsTxt: string; wellKnown: string; emailDomain: string };
 }
 
 export function assertRegistrationResponse(data: unknown): asserts data is RegistrationResponse {
   const company = isRecord(data) && isRecord(data.company) ? data.company : null;
   const instructions = isRecord(data) && isRecord(data.verificationInstructions) ? data.verificationInstructions : null;
-  if (!isRecord(data) || !company || !instructions ||
+  const hasAnyOwnershipField =
+    isRecord(data) &&
+    (data.claimToken !== undefined || data.verificationToken !== undefined || data.claimUrl !== undefined);
+  if (!isRecord(data) || !company ||
       !["slug", "name", "cityName", "sectorName", "status"].every((key) => typeof company[key] === "string" && Boolean(company[key])) ||
-      !["claimToken", "verificationToken", "profileUrl", "claimUrl"].every((key) => typeof data[key] === "string" && Boolean(data[key])) ||
-      !["dnsTxt", "wellKnown", "emailDomain"].every((key) => typeof instructions[key] === "string")) {
+      typeof data.profileUrl !== "string" || !Boolean(data.profileUrl) ||
+      (hasAnyOwnershipField &&
+        (!instructions ||
+          !["claimToken", "verificationToken", "claimUrl"].every((key) => typeof data[key] === "string" && Boolean(data[key])) ||
+          !["dnsTxt", "wellKnown", "emailDomain"].every((key) => typeof instructions[key] === "string")))) {
     throw new Error("FirmaNex API kayıt bilgilerini döndürmedi. Yeniden göndermeden önce rehberde kaydı kontrol edin.");
   }
 }

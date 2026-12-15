@@ -438,7 +438,7 @@ async function handleSingleCompanyRegistration(args: Record<string, unknown>) {
     `• Durum     : ${c?.status ?? "PENDING_VERIFICATION"}`,
     `• Canlı URL : ${data.profileUrl}`,
     `• Claim Kod : ${data.claimToken ?? "-"}`,
-    `• Rozet URL : ${data.claimUrl}`,
+    `• Rozet URL : ${data.claimUrl ?? "-"}`,
   ];
 
   return {
