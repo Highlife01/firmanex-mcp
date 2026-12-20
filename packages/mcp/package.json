@@ -13,6 +13,7 @@
   "files": [
     "dist/index.js",
     "dist/api.js",
+    "dist/oauth-store.js",
     "README.md",
     "server.json"
   ],

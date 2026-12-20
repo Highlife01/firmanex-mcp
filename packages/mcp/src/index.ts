@@ -360,13 +360,7 @@ server.registerTool(
     },
     annotations: READ_ONLY_OPEN_ANNOTATIONS,
   },
-  async (args) => {
-    const data = await callApi("/api/extract", {
-      method: "POST",
-      body: JSON.stringify(args),
-    });
-    return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-  },
+  async (args) => callRemoteMcpTool("firma_extract_from_url", args),
 );
 
 async function handleSingleCompanyRegistration(args: Record<string, unknown>) {

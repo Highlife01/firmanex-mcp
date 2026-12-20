@@ -28,8 +28,8 @@ jobs:
         run: |
           TARGET_VER=$(node -p "require('./packages/mcp/server.json').packages[0].version")
           if [[ "${GITHUB_REF:-}" == refs/tags/npm-v* ]]; then
-            echo "Tag push detected; waiting up to 60s for firmanex-mcp@${TARGET_VER} on npm..."
-            for i in $(seq 1 12); do
+            echo "Tag push detected; waiting up to 180s for firmanex-mcp@${TARGET_VER} on npm..."
+            for i in $(seq 1 36); do
               if npm view "firmanex-mcp@${TARGET_VER}" version >/dev/null 2>&1; then
                 break
               fi
