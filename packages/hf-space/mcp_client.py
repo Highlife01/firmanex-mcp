@@ -265,7 +265,7 @@ def get_market_statistics(
 
 
 def search_categories(query: str, limit: int = 15) -> str:
-    """Search across 41 main NACE-aligned sectors and 603 subcategories.
+    """Search across 41 main NACE-aligned sectors and 604 subcategories.
 
     Args:
         query: Category, product, or NACE keyword (Turkish, English, or Arabic).

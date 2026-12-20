@@ -237,7 +237,7 @@ server.registerTool(
   {
     title: "Browse, Search & Inspect NACE Categories",
     description:
-      "41 ana sektör ve 603 alt kategoriyi tek uçta sunar: listeleme, q ile çok dilli arama, tree=true ile 4 seviyeli ağaç, categorySlugOrId ile ilgili ürün/hizmet etiketleri, companyIdOrSlug ile firmanın atanmış kategorileri döner.",
+      "41 ana sektör ve 604 alt kategoriyi tek uçta sunar: listeleme, q ile çok dilli arama, tree=true ile 4 seviyeli ağaç, categorySlugOrId ile ilgili ürün/hizmet etiketleri, companyIdOrSlug ile firmanın atanmış kategorileri döner.",
     inputSchema: {
       q: z.string().optional().describe("Kategori arama sorgusu"),
       tree: z.boolean().optional().describe("true ise tam 4 seviyeli kategori ağacını döndürür"),

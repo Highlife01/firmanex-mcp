@@ -182,7 +182,7 @@ def build_demo() -> gr.TabbedInterface:
                     gr.Slider(minimum=1, maximum=50, value=15, step=1, label="Limit"),
                 ],
                 outputs=gr.Code(language="json", label="Categories"),
-                description="Search 41 NACE-aligned sectors and 603 B2B subcategories (firma_list_categories q).",
+                description="Search 41 NACE-aligned sectors and 604 B2B subcategories (firma_list_categories q).",
             ),
             gr.Interface(
                 fn=list_company_categories,
