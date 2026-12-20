@@ -4,7 +4,6 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import {
   FirmaNexApiError,
-  REGISTRATION_DECLINED_MSG,
   assertFirmaRegisterApproval,
   assertRegistrationResponse,
   normalizeRemoteToolResult,
@@ -473,8 +472,8 @@ server.registerTool(
       draftOnly: z.boolean().optional(),
       userApproved: z
         .boolean()
-        .refine((v) => v !== false, { message: REGISTRATION_DECLINED_MSG })
-        .optional(),
+        .optional()
+        .describe("Zorunlu açık kullanıcı onayı (tekil ve toplu kayıt için userApproved: true)"),
     },
     annotations: WRITE_APPROVAL_ANNOTATIONS,
   },

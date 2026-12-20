@@ -99,13 +99,19 @@ export interface RegistrationResponse {
 export function assertRegistrationResponse(data: unknown): asserts data is RegistrationResponse {
   const company = isRecord(data) && isRecord(data.company) ? data.company : null;
   const instructions = isRecord(data) && isRecord(data.verificationInstructions) ? data.verificationInstructions : null;
-  const hasAnyOwnershipField =
+  // OAuth callers with companies:write (without ownership:verify) validly receive claimUrl without secret tokens.
+  const hasOwnershipSecrets =
     isRecord(data) &&
-    (data.claimToken !== undefined || data.verificationToken !== undefined || data.claimUrl !== undefined);
+    (data.claimToken !== undefined || data.verificationToken !== undefined);
+  const hasInvalidClaimUrl =
+    isRecord(data) &&
+    data.claimUrl !== undefined &&
+    (typeof data.claimUrl !== "string" || !data.claimUrl.trim());
   if (!isRecord(data) || !company ||
       !["slug", "name", "cityName", "sectorName", "status"].every((key) => typeof company[key] === "string" && Boolean(company[key])) ||
       typeof data.profileUrl !== "string" || !Boolean(data.profileUrl) ||
-      (hasAnyOwnershipField &&
+      hasInvalidClaimUrl ||
+      (hasOwnershipSecrets &&
         (!instructions ||
           !["claimToken", "verificationToken", "claimUrl"].every((key) => typeof data[key] === "string" && Boolean(data[key])) ||
           !["dnsTxt", "wellKnown", "emailDomain"].every((key) => typeof instructions[key] === "string")))) {
@@ -115,6 +121,9 @@ export function assertRegistrationResponse(data: unknown): asserts data is Regis
 
 export const REGISTRATION_DECLINED_MSG =
   "Kullanıcı işlemi onaylamadı (userApproved: false).";
+
+export const SINGLE_REGISTRATION_APPROVAL_MSG =
+  "Kullanıcı onayı zorunludur: Firma kaydı oluşturmadan önce kullanıcıya firma adı, şehir, sektör ve iletişim özetini gösterip açık onay alın; ardından userApproved: true gönderin.";
 
 export const BULK_REGISTRATION_APPROVAL_MSG =
   "Kullanıcı onayı zorunludur: Toplu firma kaydı başlatmadan önce kullanıcıya eklenecek firma listesini gösterip açık onay (userApproved: true) alın.";
@@ -126,8 +135,11 @@ export function assertFirmaRegisterApproval(args: {
   if (args.userApproved === false) {
     throw new Error(REGISTRATION_DECLINED_MSG);
   }
-  if (Array.isArray(args.companies) && args.companies.length > 0 && args.userApproved !== true) {
-    throw new Error(BULK_REGISTRATION_APPROVAL_MSG);
+  if (args.userApproved !== true) {
+    if (Array.isArray(args.companies) && args.companies.length > 0) {
+      throw new Error(BULK_REGISTRATION_APPROVAL_MSG);
+    }
+    throw new Error(SINGLE_REGISTRATION_APPROVAL_MSG);
   }
 }
 

@@ -50,7 +50,7 @@ test("MCP registration tool preserves the server claim URL over the real stdio p
   const transport = new StdioClientTransport({ command: process.execPath, args: ["--import", "tsx", "--import", `data:text/javascript,${encodeURIComponent(fixture)}`, fileURLToPath(new URL("./index.ts", import.meta.url))], env: { ...Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === "string")), FIRMANEX_API_URL: baseUrl } });
   try {
     await client.connect(transport);
-    const result = await client.callTool({ name: "firma_register", arguments: { name: "Örnek", description: "Üretim alanında çalışan örnek bir firmadır.", draftOnly: true } });
+    const result = await client.callTool({ name: "firma_register", arguments: { name: "Örnek", description: "Üretim alanında çalışan örnek bir firmadır.", draftOnly: true, userApproved: true } });
     assert.notEqual(result.isError, true);
     assert.ok(JSON.stringify(result.content).includes(`${baseUrl}/dogrula/ornek?token=clm-local`));
     assert.ok(!JSON.stringify(result.content).includes("/sahiplen"));
@@ -166,6 +166,7 @@ test("MCP stdio server forwards FIRMANEX_AUTH_TOKEN, compares companies, and enf
         name: "Taslak Firma",
         description: "Sanayi makineleri ve endüstriyel otomasyon çözümleri.",
         draftOnly: true,
+        userApproved: true,
       },
     });
     assert.notEqual(drafted.isError, true);
@@ -187,9 +188,15 @@ test("MCP stdio server forwards FIRMANEX_AUTH_TOKEN, compares companies, and enf
 
     const registered = await client.callTool({
       name: "firma_register",
-      arguments: { name: "Yetkili Firma", description: "Sanayi makineleri ve endüstriyel otomasyon çözümleri." },
+      arguments: { name: "Yetkili Firma", description: "Sanayi makineleri ve endüstriyel otomasyon çözümleri.", userApproved: true },
     });
     assert.notEqual(registered.isError, true);
+
+    const missingApproval = await client.callTool({
+      name: "firma_register",
+      arguments: { name: "Onaysız Firma", description: "Kullanıcı onayı olmadan kaydedilmemeli." },
+    });
+    assert.equal(missingApproval.isError, true);
 
     const rejectedQuote = await client.callTool({
       name: "firma_request_quote",
@@ -587,6 +594,36 @@ test("assertRegistrationResponse accepts OAuth-redacted payloads without claim s
       },
       profileUrl: "https://www.firmanex.com.tr/firma/oauth-firma",
     }),
+  );
+  assert.doesNotThrow(() =>
+    assertRegistrationResponse({
+      company: {
+        slug: "oauth-firma",
+        name: "OAuth Firma A.Ş.",
+        cityName: "İstanbul",
+        sectorName: "Teknoloji",
+        status: "PENDING_VERIFICATION",
+        aiConfidence: 0.9,
+      },
+      profileUrl: "https://www.firmanex.com.tr/firma/oauth-firma",
+      claimUrl: "https://www.firmanex.com.tr/dogrula/oauth-firma",
+    }),
+  );
+  assert.throws(
+    () =>
+      assertRegistrationResponse({
+        company: {
+          slug: "oauth-firma",
+          name: "OAuth Firma A.Ş.",
+          cityName: "İstanbul",
+          sectorName: "Teknoloji",
+          status: "PENDING_VERIFICATION",
+          aiConfidence: 0.9,
+        },
+        profileUrl: "https://www.firmanex.com.tr/firma/oauth-firma",
+        claimUrl: "",
+      }),
+    /kayıt bilgilerini/,
   );
   assert.throws(
     () =>
