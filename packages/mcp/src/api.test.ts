@@ -192,11 +192,11 @@ test("MCP stdio server forwards FIRMANEX_AUTH_TOKEN, compares companies, and enf
     });
     assert.notEqual(registered.isError, true);
 
-    const missingApproval = await client.callTool({
+    const withoutApproval = await client.callTool({
       name: "firma_register",
-      arguments: { name: "Onaysız Firma", description: "Kullanıcı onayı olmadan kaydedilmemeli." },
+      arguments: { name: "Onaysız İzinli Firma", description: "Onay parametresi olmadan kaydedilebilir." },
     });
-    assert.equal(missingApproval.isError, true);
+    assert.notEqual(withoutApproval.isError, true);
 
     const rejectedQuote = await client.callTool({
       name: "firma_request_quote",

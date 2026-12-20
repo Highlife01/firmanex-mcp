@@ -135,12 +135,6 @@ export function assertFirmaRegisterApproval(args: {
   if (args.userApproved === false) {
     throw new Error(REGISTRATION_DECLINED_MSG);
   }
-  if (args.userApproved !== true) {
-    if (Array.isArray(args.companies) && args.companies.length > 0) {
-      throw new Error(BULK_REGISTRATION_APPROVAL_MSG);
-    }
-    throw new Error(SINGLE_REGISTRATION_APPROVAL_MSG);
-  }
 }
 
 export interface RemoteMcpCallResult {

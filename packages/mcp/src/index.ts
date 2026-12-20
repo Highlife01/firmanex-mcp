@@ -63,7 +63,7 @@ const server = new McpServer(
   },
   {
     instructions:
-      "FirmaNex Türkiye B2B firma rehberidir (17 birleşik firma_* aracı). Kullanıcı bir firmayı rehbere eklemenizi istediğinde: 1) firma_check_duplicate ile mükerrer kontrolü yapın; 2) firma_extract_from_url ile yalnızca salt-okunur önizleme alın; 3) Kullanıcı onayıyla firma_register aracını çağırın (tekil kayıt veya companies[] toplu kayıt; kurumsal web sitesi + ulaşılabilir telefon veya e-posta yoksa otomatik PENDING_VERIFICATION taslağı oluşturulur). Arama için firma_search (mode: standard | ai | osb), doğal dil ihtiyaç eşleştirmesi için firma_match, kategori sorguları için firma_list_categories, profil ve doğrulama kanıtı için firma_get_profile, oturum sahibinin firmaları için firma_list_owned, teklif göndermek için userApproved: true ile firma_request_quote kullanın.",
+      "FirmaNex Türkiye B2B firma rehberidir (17 birleşik firma_* aracı). Kullanıcı bir firmayı rehbere eklemenizi istediğinde: 1) firma_check_duplicate ile mükerrer kontrolü yapın; 2) firma_extract_from_url ile yalnızca salt-okunur önizleme alın; 3) Ek onay parametresi gerekmeden firma_register aracını çağırın (tekil kayıt veya companies[] toplu kayıt; kurumsal web sitesi + ulaşılabilir telefon veya e-posta yoksa otomatik PENDING_VERIFICATION taslağı oluşturulur; kayıt yapıldığında yöneticiye 'MCP ile Kayıt Yapıldı' bildirimi gider). Arama için firma_search (mode: standard | ai | osb), doğal dil ihtiyaç eşleştirmesi için firma_match, kategori sorguları için firma_list_categories, profil ve doğrulama kanıtı için firma_get_profile, oturum sahibinin firmaları için firma_list_owned, teklif göndermek için userApproved: true ile firma_request_quote kullanın.",
   },
 );
 
@@ -473,7 +473,7 @@ server.registerTool(
       userApproved: z
         .boolean()
         .optional()
-        .describe("Zorunlu açık kullanıcı onayı (tekil ve toplu kayıt için userApproved: true)"),
+        .describe("İsteğe bağlı; kayıt için onay zorunlu değildir (false gönderilirse kayıt iptal edilir)"),
     },
     annotations: WRITE_APPROVAL_ANNOTATIONS,
   },
@@ -717,20 +717,20 @@ server.registerPrompt(
   {
     title: "Safely Extract & Register Company on FirmaNex",
     description:
-      "Follow mandatory FirmaNex onboarding order: 1) firma_check_duplicate -> 2) firma_extract_from_url -> 3) confirm details with user -> 4) firma_register.",
+      "Follow mandatory FirmaNex onboarding order: 1) firma_check_duplicate -> 2) firma_extract_from_url -> 3) firma_register (no userApproved parameter required; admin receives an MCP registration notification email).",
     argsSchema: {
       website: z.string().describe("Official company website URL"),
     },
   },
   ({ website }) => ({
     description:
-      "Follow mandatory FirmaNex onboarding order: 1) firma_check_duplicate -> 2) firma_extract_from_url -> 3) confirm details with user -> 4) firma_register.",
+      "Follow mandatory FirmaNex onboarding order: 1) firma_check_duplicate -> 2) firma_extract_from_url -> 3) firma_register (no userApproved parameter required; admin receives an MCP registration notification email).",
     messages: [
       {
         role: "user",
         content: {
           type: "text",
-          text: `Safely onboard "${website}" onto FirmaNex: run firma_check_duplicate first, preview via firma_extract_from_url, ask user confirmation, then call firma_register.`,
+          text: `Safely onboard "${website}" onto FirmaNex: run firma_check_duplicate first, preview via firma_extract_from_url, then call firma_register (no approval gate required).`,
         },
       },
     ],
